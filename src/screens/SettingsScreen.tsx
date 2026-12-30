@@ -1,0 +1,84 @@
+import { Preferences } from "../components/Preferences";
+import { rates, modeFor, modes } from "../domain/model";
+import { standard, clock } from "../domain/model";
+import { View, Pressable } from "react-native";
+import { dateLabel } from "../domain/model";
+import { themes } from "../ui/shared";
+import { type Workday } from "../application/useWorkday";
+export function SettingsScreen({ vm }: { vm: Workday }) {
+  const { css, muted, txt, button, row, tint, mint } =
+    themes[vm.s.theme ?? "mint"] ?? themes.mint;
+  const {
+    s,
+    setLabel,
+    defaults,
+    day,
+
+    cash,
+    panel,
+    dates,
+  } = vm;
+  const t = s.shift ?? standard;
+  return (
+    <View style={[css.panel, { gap: 10 }]}>
+      {txt("설정", 26, 800)}
+      {button("출근 날짜 설정", () => dates("edit"), true)}
+
+      {row(dateLabel(day), modes[modeFor(s, day)], () => vm.plan(true))}
+      <Preferences vm={vm} />
+      <View style={{ marginTop: 8 }}>{txt("급여 기준", 20, 800)}</View>
+      {row(
+        "급여 유형",
+        rates[s.rate ?? "monthly"] + " · " + cash(s.salary),
+        () => vm.setSetup(true),
+      )}
+      {s.rate !== "hourly" &&
+        row("월 환산 근무일", s.days + "일", () => vm.setSetup(true))}
+      {row(
+        "근무시간 설정",
+        clock(t.start * 60) + " – " + clock(t.end * 60),
+        () => vm.setSetup(true),
+      )}
+      {txt(
+        t.pause
+          ? "무급 휴게 " +
+              clock(t.pause[0] * 60) +
+              " – " +
+              clock(t.pause[1] * 60)
+          : "휴게 없음",
+        14,
+        500,
+        muted,
+      )}
+      {txt("기존 기록의 근무 기준은 유지돼요.", 14, 500, muted)}
+      <View style={{ marginTop: 8 }}>{txt("기본 출근비", 20, 800)}</View>
+      {defaults.map((n, i) =>
+        n && i !== 3 ? (
+          <View key={n} style={css.row}>
+            <View style={{ flex: 1 }}>
+              {row(n, cash(s.base[i]), () => panel("b" + i, String(s.base[i])))}
+            </View>
+            <Pressable
+              accessibilityLabel={n + " 삭제"}
+              style={{ padding: 12 }}
+              onPress={() => panel("d" + i)}
+            >
+              {txt("삭제", 14, 700, "#b33322")}
+            </Pressable>
+          </View>
+        ) : null,
+      )}
+      {button("＋ 기본 출근비 추가", () => {
+        setLabel("");
+        panel("newBase");
+      })}
+      {txt(
+        "변경한 급여와 기본 비용은 아직 저장하지 않은 날짜에 적용됩니다. 금액은 추정치이며 기록은 이 기기에 저장됩니다.",
+        14,
+        500,
+        muted,
+      )}
+      {button("기록 및 설정 초기화", () => panel("reset"))}
+    </View>
+  );
+}

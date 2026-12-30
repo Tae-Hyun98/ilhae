@@ -1,0 +1,204 @@
+import { groupAmount } from "../domain/amount";
+import { currentDay, relativeSeconds, standard } from "../domain/model";
+import { useEffect, useState } from "react";
+import { useWindowDimensions, BackHandler } from "react-native";
+import {
+  key,
+  weekday,
+  calculate,
+  logFor,
+  type State,
+  type Log,
+  changeBase,
+  original,
+} from "../domain/model";
+import { save } from "../data/storage";
+import { useClock } from "./useClock";
+export function useWorkday(start: State) {
+  const [setup, setSetup] = useState(false);
+  const [planning, plan] = useState(false);
+  const now = useClock();
+  const [s, set] = useState(start),
+    [chosen, choose] = useState(""),
+    [preview, seek] = useState<number | null>(null);
+  const [tab, go] = useState(0),
+    [calendar, cal] = useState(""),
+    [month, show] = useState(""),
+    [draft, setDraft] = useState(s.schedule);
+  const [label, setLabel] = useState("");
+  const defaults = s.labels ?? original;
+  const [modal, open] = useState(""),
+    [input, edit] = useState(""),
+    [error, warn] = useState("");
+  const { width } = useWindowDimensions(),
+    w = Math.min(width, 450),
+    scale = w / 390;
+  const today = key(now),
+    day = chosen || currentDay(s, now),
+    work = (d: string) => s.schedule[d] ?? weekday(d),
+    on = work(day),
+    log = logFor(s, day);
+  const real = relativeSeconds(day, now);
+  const shift = log.shift ?? standard,
+    lo = Math.max(0, shift.start - 60),
+    hi = shift.end;
+  const sec = preview === null ? real : preview * 60,
+    v = calculate(log, sec),
+    canClose = real >= hi * 60;
+  const min = Math.max(lo, Math.min(hi, Math.floor(sec / 60))),
+    pct = (min - lo) / (hi - lo);
+  const cash = (n: number) => groupAmount(String(n)) + "원";
+  const commit = (next: State) => {
+    try {
+      save(next);
+      set(next);
+      return true;
+    } catch {
+      warn("저장할 공간을 확인해 주세요.");
+      return false;
+    }
+  };
+  const update = (patch: Partial<Log>) =>
+    commit({ ...s, logs: { ...s.logs, [day]: { ...log, ...patch } } });
+  function panel(id: string, x = "") {
+    warn("");
+    edit(x);
+    open(id);
+  }
+  function navigate(n: number) {
+    cal("");
+    go(n);
+    warn("");
+  }
+  function jump(d: string) {
+    choose(d === today && currentDay(s, now) === today ? "" : d);
+    navigate(0);
+    seek(null);
+  }
+  function dates(mode: string) {
+    show(day.slice(0, 7));
+    cal(mode);
+    setDraft(s.schedule);
+  }
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (planning) {
+        plan(false);
+        return true;
+      }
+      if (setup) {
+        setSetup(false);
+        return true;
+      }
+      if (calendar) {
+        cal("");
+        return true;
+      }
+      if (tab) {
+        go(0);
+        return true;
+      }
+      if (preview !== null) {
+        seek(null);
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [planning, setup, calendar, tab, preview]);
+  function cost(i: number) {
+    panel(i === -1 ? "cAdd" : "c" + i, i === -1 ? "" : String(log.costs[i]));
+  }
+  function editNumber() {
+    const x = Number(input),
+      j = Number(modal.slice(1));
+    if (!/^\d+$/.test(input) || !Number.isSafeInteger(x))
+      return warn("정수로 입력해 주세요.");
+    if (modal === "salary" || modal === "days") {
+      if (x < 1 || x > (modal === "salary" ? 999999999 : 31))
+        return warn(
+          modal === "salary"
+            ? "1~999,999,999원 범위로 입력해 주세요."
+            : "1~31일 범위로 입력해 주세요.",
+        );
+      if (commit({ ...s, [modal]: x })) panel("");
+      return;
+    }
+    if (x > 999999) return warn("999,999원 이하로 입력해 주세요.");
+    if (modal === "newBase") {
+      try {
+        if (commit(changeBase(s, label, x))) panel("");
+      } catch (e) {
+        warn((e as Error).message);
+      }
+      return;
+    }
+    if (modal.startsWith("b")) {
+      let base = s.base.slice();
+      base[j] = x;
+      if (commit({ ...s, base })) panel("");
+      return;
+    }
+    const costs = log.costs.slice();
+    if (modal === "cAdd") costs[3] += x;
+    else costs[j] = x;
+    if (costs[3] > 999999)
+      return warn("기타 비용 합계가 999,999원을 넘었어요.");
+    if (update({ costs, done: false })) panel("");
+  }
+  return {
+    savePlan: (next: State) => {
+      if (!commit(next)) return false;
+      if (currentDay(next, now) !== day) choose(day);
+      return true;
+    },
+    setup,
+    setSetup,
+    shift,
+    lo,
+    hi,
+    s,
+    preview,
+    w,
+    scale,
+    day,
+    on,
+    sec,
+    v,
+    canClose,
+    min,
+    cash,
+    commit,
+    panel,
+    dates,
+    cost,
+    seek,
+    pct,
+    log,
+    calendar,
+    cal,
+    month,
+    show,
+    draft,
+    setDraft,
+    label,
+    edit,
+    today,
+    navigate,
+    jump,
+    work,
+    setLabel,
+    defaults,
+    planning,
+    plan,
+    go,
+    modal,
+    input,
+    error,
+    warn,
+    update,
+    editNumber,
+    tab,
+  };
+}
+export type Workday = ReturnType<typeof useWorkday>;
