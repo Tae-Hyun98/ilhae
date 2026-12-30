@@ -52,7 +52,8 @@ export function IncomeHeader({ vm }: { vm: Workday }) {
       </View>
     </View>
   );
-  const amount = cash(sec < vm.shift.start * 60 && !v.gross ? v.cost : v.net);
+  const before = sec < vm.shift.start * 60;
+  const amount = cash(before ? v.end : v.net);
   return (
     <View style={{ backgroundColor: mint, paddingBottom: 32 }}>
       <View
@@ -91,13 +92,13 @@ export function IncomeHeader({ vm }: { vm: Workday }) {
               style={{ width: "58%", marginTop: 9 }}
             >
               {txt(
-                sec < vm.shift.start * 60 && !v.gross
-                  ? "출근 전 예상 비용"
+                before
+                  ? "퇴근 후 남을 돈"
                   : preview !== null
-                    ? clock(sec) + " 기준 예상액"
+                    ? clock(sec) + " 예상 수입"
                     : canClose
-                      ? "퇴근 후 남은 돈"
-                      : "지금까지 남은 돈",
+                      ? "출근비 뺀 하루 수입"
+                      : "출근비 빼고 남은 돈",
                 17,
                 700,
               )}
@@ -121,28 +122,32 @@ export function IncomeHeader({ vm }: { vm: Workday }) {
                 ) : (
                   <Clock3 size={18} color={green} />
                 )}
-                {txt(v.recovery, 13 * scale, 700, green)}
+                {txt(
+                  v.recovery.replace(" 회수 예정", " 출근비 회수 예정"),
+                  13 * scale,
+                  700,
+                  green,
+                )}
               </View>
             </Pressable>
-            <View style={{ flexDirection: "row", marginTop: 18 * scale }}>
-              {[v.gross, v.end].map((n, i) => (
-                <View
-                  key={i}
-                  style={{
-                    flex: 1,
-                    borderLeftWidth: i,
-                    borderColor: "#badbd1",
-                    paddingLeft: i * 18,
-                  }}
-                >
-                  {txt(i ? "퇴근 예상" : "누적 급여", 14, 500, muted)}
-                  {txt(
-                    cash(n),
-                    Math.min(22, 215 / cash(n).length) * Math.min(1, scale),
-                    800,
-                  )}
+            <View style={{ marginTop: 16, gap: 6 }}>
+              <View style={[css.row, { gap: 6 }]}>
+                {txt(
+                  (before ? "하루 급여 " : "번 돈 ") +
+                    cash(before ? v.end + v.cost : v.gross),
+                  15,
+                  700,
+                  ink,
+                )}
+                {txt("−", 17, 800, green)}
+                {txt("출근비 " + cash(v.cost), 15, 700, ink)}
+              </View>
+              {!before && !canClose && (
+                <View style={[css.row, { gap: 8 }]}>
+                  {txt("퇴근할 때 남을 돈", 14, 500, muted)}
+                  {txt(cash(v.end), 17, 800, green)}
                 </View>
-              ))}
+              )}
             </View>
           </>
         ) : (

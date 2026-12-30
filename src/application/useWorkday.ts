@@ -10,6 +10,8 @@ import {
   type State,
   type Log,
   changeBase,
+  addExpense,
+  editExpense,
   original,
 } from "../domain/model";
 import { save } from "../data/storage";
@@ -107,6 +109,7 @@ export function useWorkday(start: State) {
     return () => sub.remove();
   }, [planning, setup, calendar, tab, preview]);
   function cost(i: number) {
+    setLabel("");
     panel(i === -1 ? "cAdd" : "c" + i, i === -1 ? "" : String(log.costs[i]));
   }
   function editNumber() {
@@ -139,12 +142,13 @@ export function useWorkday(start: State) {
       if (commit({ ...s, base })) panel("");
       return;
     }
-    const costs = log.costs.slice();
-    if (modal === "cAdd") costs[3] += x;
-    else costs[j] = x;
-    if (costs[3] > 999999)
-      return warn("기타 비용 합계가 999,999원을 넘었어요.");
-    if (update({ costs, done: false })) panel("");
+    try {
+      const next =
+        modal === "cAdd" ? addExpense(log, label, x) : editExpense(log, j, x);
+      if (update(next)) panel("");
+    } catch (e) {
+      warn((e as Error).message);
+    }
   }
   return {
     savePlan: (next: State) => {

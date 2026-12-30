@@ -54,7 +54,7 @@ export function TimeRuler({ vm }: { vm: Workday }) {
           }}
         />
         <Slider
-          accessibilityLabel="시간 미리보기"
+          accessibilityLabel="밀어서 예상액 보기"
           style={{
             position: "absolute",
             left: -15,
@@ -80,7 +80,7 @@ export function TimeRuler({ vm }: { vm: Workday }) {
             {txt("미리보기 종료", 14, 700, green)}
           </Pressable>
         ) : (
-          txt("시간 미리보기", 13, 500, muted)
+          txt("밀어서 예상액 보기", 13, 500, muted)
         )}
         <Pressable hitSlop={8} onPress={() => seek(vm.hi)}>
           {txt(clock(vm.hi * 60), 13, 700, muted)}

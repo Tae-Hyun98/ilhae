@@ -9,7 +9,7 @@ import { TimeRuler } from "../components/TimeRuler";
 export function HomeScreen({ vm }: { vm: Workday }) {
   const { txt, button, row, tint, mint, green } =
     themes[vm.s.theme ?? "mint"] ?? themes.mint;
-  const { s, day, on, log, canClose, panel, jump, dates, cost } = vm;
+  const { s, day, on, log, canClose, panel, jump, dates } = vm;
   return (
     <>
       {<IncomeHeader vm={vm} />}
@@ -38,7 +38,13 @@ export function HomeScreen({ vm }: { vm: Workday }) {
           <>
             {<TimeRuler vm={vm} />}
             {<ExpenseList vm={vm} />}
-            <View style={{ marginTop: "auto", paddingVertical: 16, gap: 10 }}>
+            <View
+              style={{
+                marginTop: "auto",
+                paddingVertical: canClose ? 16 : 8,
+                gap: 10,
+              }}
+            >
               {canClose
                 ? button(
                     log.done ? "결산 보기" : "오늘 결산하기",
@@ -46,7 +52,6 @@ export function HomeScreen({ vm }: { vm: Workday }) {
                     true,
                   )
                 : null}
-              {button("＋ 비용 추가", () => cost(-1), !canClose)}
             </View>
           </>
         ) : (

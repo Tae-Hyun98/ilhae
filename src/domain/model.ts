@@ -73,6 +73,7 @@ export type Log = {
   shift?: Shift;
   labels?: string[];
   costs: number[];
+  oneTime?: string[];
   done: boolean;
   remote: boolean;
   transport: number;
@@ -270,4 +271,69 @@ export function changeBase(
     base[i] = amount;
   }
   return { ...s, labels, base };
+}
+
+export function costTime(log: Log, amount: number): string {
+  const divisor = baseSeconds(
+    log.rate ?? "monthly",
+    log.days,
+    log.regular ?? log.shift ?? standard,
+  );
+  const minutes = Math.ceil((amount * divisor) / (log.salary * 60));
+  if (minutes < 60) return minutes + "분";
+  return (
+    Math.floor(minutes / 60).toLocaleString("en-US") +
+    "시간" +
+    (minutes % 60 ? " " + (minutes % 60) + "분" : "")
+  );
+}
+
+export function addExpense(l: Log, name: string, amount: number): Log {
+  const title = name.trim() || "기타";
+  if (title.length > 10) throw Error("항목 이름은 10자까지 입력해 주세요.");
+  if (!Number.isInteger(amount) || amount < 1 || amount > 999999)
+    throw Error("1~999,999원으로 입력해 주세요.");
+  const labels = (l.labels ?? original).slice(),
+    costs = l.costs.slice();
+  const index = labels.indexOf(title);
+  if (index >= 0) {
+    if (costs[index] + amount > 999999)
+      throw Error(title + " 합계가 999,999원을 넘어요.");
+    costs[index] += amount;
+    return { ...l, costs, done: false };
+  }
+  return {
+    ...l,
+    labels: [...labels, title],
+    costs: [...costs, amount],
+    oneTime: [...(l.oneTime ?? []), title],
+    done: false,
+  };
+}
+export function editExpense(l: Log, i: number, amount: number): Log {
+  const costs = l.costs.slice(),
+    labels = (l.labels ?? original).slice();
+  if (
+    !Number.isInteger(i) ||
+    i < 0 ||
+    i >= costs.length ||
+    !Number.isInteger(amount) ||
+    amount < 0 ||
+    amount > 999999
+  )
+    throw Error("항목과 금액을 확인해 주세요.");
+  const name = labels[i];
+  if (i >= 4 && amount === 0 && l.oneTime?.includes(name)) {
+    costs.splice(i, 1);
+    labels.splice(i, 1);
+    return {
+      ...l,
+      labels,
+      costs,
+      oneTime: l.oneTime.filter((x) => x !== name),
+      done: false,
+    };
+  }
+  costs[i] = amount;
+  return { ...l, costs, done: false };
 }

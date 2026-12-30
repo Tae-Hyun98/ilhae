@@ -124,12 +124,12 @@ export function SetupScreen({ vm }: { vm: Workday }) {
         >
           {txt("일해서뭐남지", 18, 800, green)}
           {txt(
-            s.onboarding ? "하루 급여를 계산해 볼까요?" : "급여와 근무시간",
+            s.onboarding ? "출근비를 빼면 얼마가 남을까요?" : "급여와 근무시간",
             25,
             800,
           )}
           {txt(
-            "세금 계산 없이 입력한 금액을 사용해요. 연봉은 12개월로 나누고 시급은 실제 유급 시간에 곱해요.",
+            "교통비와 식비를 벌려면 몇 분을 일해야 할까요? 급여와 근무시간을 입력하면 퇴근할 때 얼마가 남는지도 알 수 있어요.",
             15,
             500,
             muted,
@@ -197,7 +197,7 @@ export function SetupScreen({ vm }: { vm: Workday }) {
             ) : (
               <>
                 {txt(
-                  "하루 예상 급여 · 유급 " +
+                  "출근비 차감 전 · 근무 " +
                     Math.floor(paid / 60) +
                     "시간 " +
                     (paid % 60) +

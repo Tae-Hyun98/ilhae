@@ -93,7 +93,7 @@ export function EditSheet({ vm }: { vm: Workday }) {
                   (modal.startsWith("d") && modal !== "days"
                     ? "기본 출근비 삭제"
                     : modal === "cAdd"
-                      ? "기타 비용 추가"
+                      ? "출근비 추가"
                       : (modal.startsWith("b") ? "기본 " : "") +
                         (modal.startsWith("b")
                           ? defaults
@@ -123,14 +123,18 @@ export function EditSheet({ vm }: { vm: Workday }) {
               </>
             ) : numeric ? (
               <>
-                {modal === "newBase" && (
+                {(modal === "newBase" || modal === "cAdd") && (
                   <>
                     <TextInput
                       accessibilityLabel="항목 이름"
-                      placeholder="항목 이름 (예: 주차비)"
+                      placeholder={
+                        modal === "cAdd"
+                          ? "항목 이름 (선택) · 주차비 등"
+                          : "항목 이름 (예: 주차비)"
+                      }
                       placeholderTextColor={muted}
                       maxLength={10}
-                      autoFocus
+                      autoFocus={modal === "newBase"}
                       value={label}
                       onChangeText={setLabel}
                       style={[
@@ -138,11 +142,20 @@ export function EditSheet({ vm }: { vm: Workday }) {
                         { fontFamily: "P500", fontSize: 18, color: ink },
                       ]}
                     />
-                    {txt("하루 기본 금액 (원)", 14, 700)}
+                    {modal === "cAdd"
+                      ? txt(
+                          dateLabel(day) +
+                            "에만 추가해요. 이름을 비우면 기타에, 같은 이름은 기존 금액에 더해요.",
+                          14,
+                          500,
+                          muted,
+                        )
+                      : txt("하루 기본 금액 (원)", 14, 700)}
                   </>
                 )}
                 <TextInput
                   accessibilityLabel="금액 또는 일수"
+                  placeholder={modal === "cAdd" ? "금액 (원)" : undefined}
                   keyboardType="number-pad"
                   selectTextOnFocus
                   autoFocus={modal !== "newBase"}
@@ -173,9 +186,11 @@ export function EditSheet({ vm }: { vm: Workday }) {
                 {button(
                   modal === "newBase"
                     ? "항목 추가"
-                    : modal === "days"
-                      ? "일수 적용"
-                      : "금액 적용",
+                    : modal === "cAdd"
+                      ? "비용 추가하기"
+                      : modal === "days"
+                        ? "일수 적용"
+                        : "금액 적용",
                   editNumber,
                   true,
                 )}
