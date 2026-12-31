@@ -1,3 +1,4 @@
+import { PrivacyGuide } from "../components/PrivacyGuide";
 import { ReminderSettings } from "../components/ReminderSettings";
 import { Preferences } from "../components/Preferences";
 import { rates, modeFor, modes } from "../domain/model";
@@ -86,7 +87,8 @@ export function SettingsScreen({ vm }: { vm: Workday }) {
       <ReminderSettings vm={vm} />
       {txt("데이터 관리", 20, 800)}
       {button("백업 및 내보내기", () => vm.navigate(5), true)}
-      <View style={css.tinted}>
+      <PrivacyGuide theme={s.theme} />
+      {vm.allowTestAds && <View style={css.tinted}>
         {row("테스트 광고", vm.testAds ? "켜짐" : "꺼짐", () =>
           vm.setTestAds(!vm.testAds),
         )}
@@ -96,7 +98,7 @@ export function SettingsScreen({ vm }: { vm: Workday }) {
           500,
           muted,
         )}
-      </View>
+      </View>}
       {button("기록 및 설정 초기화", () => panel("reset"))}
     </View>
   );

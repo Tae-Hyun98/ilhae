@@ -1,10 +1,12 @@
-import { useState } from "react";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect, useState } from "react";
 import { View, Text } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { load } from "./src/data/storage";
 import { Main } from "./src/shell/Main";
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function App() {
   const [fonts, err] = useFonts({
     P500: require("./assets/P500.ttf"),
@@ -18,6 +20,9 @@ export default function App() {
       return null;
     }
   });
+  useEffect(() => {
+    if (fonts || err || !loaded) void SplashScreen.hideAsync().catch(() => {});
+  }, [fonts, err, loaded]);
   if (err || !loaded)
     return (
       <View style={{ margin: 50 }}>

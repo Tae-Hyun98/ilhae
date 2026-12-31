@@ -2,11 +2,11 @@
   "expo": {
     "name": "일해서뭐남지",
     "slug": "workleft",
-    "version": "0.16.0",
+    "version": "0.17.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
-      "versionCode": 17,
+      "versionCode": 18,
       "package": "com.workleft.mintday",
       "allowBackup": false,
       "blockedPermissions": [
@@ -14,11 +14,19 @@
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "com.google.android.gms.permission.AD_ID"
-      ]
+        "com.google.android.gms.permission.AD_ID",
+        "android.permission.ACCESS_ADSERVICES_AD_ID",
+        "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+        "android.permission.ACCESS_ADSERVICES_TOPICS"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive.png",
+        "backgroundColor": "#006653"
+      }
     },
     "ios": {
-      "bundleIdentifier": "com.workleft.mintday"
+      "bundleIdentifier": "com.workleft.mintday",
+      "buildNumber": "18"
     },
     "plugins": [
       "expo-sqlite",
@@ -31,7 +39,17 @@
           "delayAppMeasurementInit": true
         }
       ],
-      "expo-notifications"
-    ]
+      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#006653",
+          "image": "./assets/splash.png",
+          "imageWidth": 168,
+          "resizeMode": "contain"
+        }
+      ]
+    ],
+    "icon": "./assets/icon.png"
   }
 }

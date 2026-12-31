@@ -4,6 +4,12 @@ android/
 ios/
 dist/
 *.apk
+*.aab
+*.ipa
+*.mobileprovision
+*.p8
+credentials.json
+*service-account*.json
 *.jks
 .env*
 

@@ -24,6 +24,7 @@ export function useWorkday(start: State) {
     before: State;
     after: State;
   } | null>(null);
+  const allowTestAds = __DEV__ && process.env.EXPO_PUBLIC_TEST_ADS === "1";
   const [testAds, setTestAds] = useState(false);
   const [setup, setSetup] = useState(false);
   const [planning, plan] = useState(false);
@@ -209,7 +210,8 @@ export function useWorkday(start: State) {
       return true;
     },
     reminders,
-    testAds,
+    allowTestAds,
+    testAds: allowTestAds && testAds,
     setTestAds,
     savePlan: (next: State) => {
       if (!commit(next)) return false;

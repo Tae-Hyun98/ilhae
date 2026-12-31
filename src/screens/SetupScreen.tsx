@@ -1,3 +1,4 @@
+import { PrivacyGuide } from "../components/PrivacyGuide";
 import { groupAmount, parseAmount } from "../domain/amount";
 import { overnight } from "../domain/overnight";
 import { rates, type Rate, dailyPay } from "../domain/model";
@@ -237,6 +238,7 @@ export function SetupScreen({ vm }: { vm: Workday }) {
             () => finish(),
             true,
           )}
+          {s.onboarding && <PrivacyGuide theme={s.theme} />}
           {s.onboarding && button("백업에서 복원", () => vm.navigate(5))}
           {button(s.onboarding ? "예시로 둘러보기" : "취소", () =>
             s.onboarding ? finish(true) : setSetup(false),
