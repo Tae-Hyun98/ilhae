@@ -72,7 +72,7 @@ function createTheme(
     },
     primary: {
       backgroundColor: green,
-      paddingVertical: 16,
+      paddingVertical: 16, paddingHorizontal: 12,
       alignItems: "center",
       borderRadius: 16,
     },

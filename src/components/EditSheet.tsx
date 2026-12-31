@@ -225,11 +225,11 @@ export function EditSheet({ vm }: { vm: Workday }) {
                 )}
                 {modal === "close" && !log.done
                   ? button(
-                      "이대로 결산 저장",
+                      "결산하고 리포트 보기",
                       () => {
                         if (canClose && update({ done: true })) {
                           panel("");
-                          go(1);
+                          go(2);
                         }
                       },
                       true,

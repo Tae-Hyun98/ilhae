@@ -17,6 +17,11 @@ import {
 import { save } from "../data/storage";
 import { useClock } from "./useClock";
 export function useWorkday(start: State) {
+  const [undo, remember] = useState<{
+    day: string;
+    before: State;
+    after: State;
+  } | null>(null);
   const [setup, setSetup] = useState(false);
   const [planning, plan] = useState(false);
   const now = useClock();
@@ -68,6 +73,7 @@ export function useWorkday(start: State) {
     open(id);
   }
   function navigate(n: number) {
+    seek(null);
     cal("");
     go(n);
     warn("");
@@ -151,6 +157,19 @@ export function useWorkday(start: State) {
     }
   }
   return {
+    purchase: (next: Log) => {
+      const after = { ...s, logs: { ...s.logs, [day]: next } };
+      if (commit(after)) {
+        remember({ day, before: s, after });
+        navigate(0);
+      }
+    },
+    undoPurchase:
+      undo?.day === day && undo.after === s
+        ? () => {
+            if (commit(undo.before)) remember(null);
+          }
+        : null,
     savePlan: (next: State) => {
       if (!commit(next)) return false;
       if (currentDay(next, now) !== day) choose(day);

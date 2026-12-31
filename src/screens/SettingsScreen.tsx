@@ -21,7 +21,10 @@ export function SettingsScreen({ vm }: { vm: Workday }) {
   const t = s.shift ?? standard;
   return (
     <View style={[css.panel, { gap: 10 }]}>
-      {txt("설정", 26, 800)}
+      <View style={css.row}>
+        {txt("설정", 26, 800)}
+        {button("오늘로", () => vm.navigate(0))}
+      </View>
       {button("출근 날짜 설정", () => dates("edit"), true)}
 
       {row(dateLabel(day), modes[modeFor(s, day)], () => vm.plan(true))}

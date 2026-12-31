@@ -2,7 +2,9 @@ import { DayPlanScreen } from "../screens/DayPlanScreen";
 import { SetupScreen } from "../screens/SetupScreen";
 import { View, ScrollView, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { CalendarDays, House, Settings } from "lucide-react-native";
+import { BuyScreen } from "../screens/BuyScreen";
+import { WeekScreen } from "../screens/WeekScreen";
+import { ChartColumn, House, Calculator } from "lucide-react-native";
 import { type State } from "../domain/model";
 import { themes } from "../ui/shared";
 import { useWorkday } from "../application/useWorkday";
@@ -24,6 +26,7 @@ export function Main({ start }: { start: State }) {
     >
       <View style={{ flex: 1, width: w, backgroundColor: "white" }}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           key={calendar || tab + "-" + day}
           contentContainerStyle={{ flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
@@ -33,6 +36,10 @@ export function Main({ start }: { start: State }) {
           ) : tab === 0 ? (
             <HomeScreen vm={vm} />
           ) : tab === 1 ? (
+            <BuyScreen vm={vm} />
+          ) : tab === 2 ? (
+            <WeekScreen vm={vm} />
+          ) : tab === 4 ? (
             <HistoryScreen vm={vm} />
           ) : (
             <SettingsScreen vm={vm} />
@@ -45,7 +52,7 @@ export function Main({ start }: { start: State }) {
             { borderTopWidth: 1, borderColor: "#e1eae6", height: 66 },
           ]}
         >
-          {[House, CalendarDays, Settings].map((Icon, i) => {
+          {[House, Calculator, ChartColumn].map((Icon, i) => {
             let color = tab === i ? green : muted;
             return (
               <Pressable
@@ -66,7 +73,7 @@ export function Main({ start }: { start: State }) {
                   color={color}
                   strokeWidth={tab === i ? 2.5 : 1.8}
                 />
-                {txt(["홈", "기록", "설정"][i], 13, 700, color)}
+                {txt(["오늘", "살까 말까", "리포트"][i], 13, 700, color)}
               </Pressable>
             );
           })}

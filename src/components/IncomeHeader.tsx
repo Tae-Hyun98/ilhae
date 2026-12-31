@@ -1,162 +1,146 @@
-import { View, Text, Pressable, Image } from "react-native";
-import { ChevronDown, CircleCheck, Clock3 } from "lucide-react-native";
-import { dateLabel, clock } from "../domain/model";
+import { View, Pressable } from "react-native";
+import { Settings, ChevronDown } from "lucide-react-native";
 import { themes } from "../ui/shared";
-import { type Workday } from "../application/useWorkday";
+import { dateLabel, clock, modeFor, modes, paidMinutes } from "../domain/model";
+import { labor, minutesText } from "../domain/insights";
+import type { Workday } from "../application/useWorkday";
 export function IncomeHeader({ vm }: { vm: Workday }) {
-  const { css, green, ink, muted, mint, img, txt, tint } =
-    themes[vm.s.theme ?? "mint"] ?? themes.mint;
-  const {
-    s,
-    preview,
-    w,
-    scale,
-    day,
-    on,
-    sec,
-    v,
-    canClose,
-    cash,
-    panel,
-    dates,
-  } = vm;
-  const title = (
-    <View style={[css.row, { height: 52, paddingHorizontal: 20 }]}>
-      {txt("일해서뭐남지", 22, 800, green)}
-    </View>
-  );
-  const date = (
-    <View style={css.inline}>
-      <Pressable onPress={() => dates("pick")} hitSlop={8} style={css.inline}>
-        {txt(dateLabel(day), 14, 700, muted)}
-        <ChevronDown color={muted} size={15} />
-      </Pressable>
-      <View
-        style={{
-          backgroundColor: !on
-            ? "#ffedbd"
-            : sec >= vm.hi * 60
-              ? "#354571"
-              : green,
-          paddingVertical: 4,
-          paddingHorizontal: 10,
-          borderRadius: 15,
-        }}
-      >
-        {txt(
-          !on ? (vm.s.leave?.[day] ? "연차" : "휴무") : v.status,
-          12,
-          700,
-          on ? "white" : "#865207",
-        )}
-      </View>
-    </View>
-  );
-  const before = sec < vm.shift.start * 60;
-  const amount = cash(before ? v.end : v.net);
+  const { s, day, log, on, v, cash, sec, shift, preview } = vm;
+  const { css, txt, green, muted, mint, tint } = themes[s.theme ?? "mint"];
+  const before = sec < shift.start * 60;
+  const minutes = labor(log, v.cost);
+  const worked = labor(log, v.gross);
+  const total = paidMinutes(shift);
+  const base = before ? total : worked;
+  const remaining = minutes - base;
   return (
-    <View style={{ backgroundColor: mint, paddingBottom: 32 }}>
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          right: 12,
-          top: 62,
-          width: w * 0.365,
-          height: w * 0.365,
-          borderRadius: w,
-          borderColor: "white",
-          borderWidth: 3,
-          overflow: "hidden",
-        }}
-      >
-        <Image
-          source={img}
+    <View
+      style={{
+        paddingHorizontal: 20,
+        paddingTop: 16,
+        paddingBottom: 24,
+        gap: 12,
+        backgroundColor: "white",
+      }}
+    >
+      <View style={css.row}>
+        {txt("일해서뭐남지", 22, 800, green)}
+        <Pressable
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="설정"
+          onPress={() => vm.navigate(3)}
+        >
+          <Settings color={green} size={23} />
+        </Pressable>
+      </View>
+      <View style={css.row}>
+        <Pressable
+          hitSlop={8}
+          onPress={() => vm.dates("pick")}
+          style={css.inline}
+        >
+          {txt(dateLabel(day), 15, 700)}
+          <ChevronDown size={16} color={muted} />
+        </Pressable>
+        <View
           style={{
-            position: "absolute",
-            right: -w * 0.025,
-            top: -w * 0.235,
-            width: w,
-            height: (w * 1846) / 852,
+            backgroundColor: tint,
+            borderRadius: 14,
+            paddingHorizontal: 10,
+            paddingVertical: 4,
           }}
-        />
+        >
+          {txt(on ? v.status : modes[modeFor(s, day)], 13, 700, green)}
+        </View>
       </View>
-      {title}
-      <View style={{ paddingHorizontal: 20, paddingTop: 8 }}>
-        {date}
-        {on ? (
-          <>
-            <Pressable
-              accessibilityLabel="계산 기준 보기"
-              onPress={() => panel("info")}
-              style={{ width: "58%", marginTop: 9 }}
-            >
-              {txt(
-                before
-                  ? "퇴근 후 남을 돈"
-                  : preview !== null
-                    ? clock(sec) + " 예상 수입"
-                    : canClose
-                      ? "출근비 뺀 하루 수입"
-                      : "출근비 빼고 남은 돈",
-                17,
-                700,
-              )}
-              <Text
-                adjustsFontSizeToFit
-                numberOfLines={1}
-                style={{
-                  fontFamily: "P800",
-                  fontSize: Math.min(46 * scale, (335 * scale) / amount.length),
-                  color: ink,
-                  letterSpacing: -1.6,
-                  height: 68 * scale,
-                  lineHeight: 68 * scale,
-                }}
-              >
-                {amount}
-              </Text>
-              <View style={[css.inline, { gap: 5 }]}>
-                {v.cost <= v.gross ? (
-                  <CircleCheck size={18} color={green} />
-                ) : (
-                  <Clock3 size={18} color={green} />
-                )}
-                {txt(
-                  v.recovery.replace(" 회수 예정", " 출근비 회수 예정"),
-                  13 * scale,
-                  700,
-                  green,
-                )}
-              </View>
-            </Pressable>
-            <View style={{ marginTop: 16, gap: 6 }}>
-              <View style={[css.row, { gap: 6 }]}>
-                {txt(
-                  (before ? "하루 급여 " : "번 돈 ") +
-                    cash(before ? v.end + v.cost : v.gross),
-                  15,
-                  700,
-                  ink,
-                )}
-                {txt("−", 17, 800, green)}
-                {txt("출근비 " + cash(v.cost), 15, 700, ink)}
-              </View>
-              {!before && !canClose && (
-                <View style={[css.row, { gap: 8 }]}>
-                  {txt("퇴근할 때 남을 돈", 14, 500, muted)}
-                  {txt(cash(v.end), 17, 800, green)}
-                </View>
-              )}
-            </View>
-          </>
-        ) : (
-          <View style={{ minHeight: 154, paddingTop: 18, gap: 8 }}>
-            {txt("쉬는 날이에요", 26, 800)}
-            {txt("급여와 출근비는\n계산하지 않아요.", 16, 500, muted)}
+      {on ? (
+        <Pressable
+          accessibilityLabel="계산 기준 보기"
+          onPress={() => vm.panel("info")}
+          style={{
+            backgroundColor: mint,
+            padding: 18,
+            borderRadius: 22,
+            gap: 6,
+          }}
+        >
+          {txt(
+            preview !== null
+              ? clock(sec) + " 미리보기 · 출근비 환산"
+              : before
+                ? "오늘 출근비를 벌려면"
+                : "출근비를 버는 데 필요한 시간",
+            15,
+            700,
+            green,
+          )}
+          {txt(minutesText(minutes), 34, 800)}
+          <View
+            style={{
+              height: 12,
+              borderRadius: 8,
+              overflow: "hidden",
+              flexDirection: "row",
+              backgroundColor: "white",
+              marginVertical: 5,
+            }}
+          >
+            <View
+              style={{
+                width: (Math.min(1, minutes / Math.max(base, 1)) * 100 +
+                  "%") as `${number}%`,
+                backgroundColor: green,
+              }}
+            />
           </View>
-        )}
-      </View>
+          {txt(
+            before
+              ? "하루 근무 " +
+                  minutesText(total) +
+                  " 중 " +
+                  minutesText(minutes) +
+                  "이 출근비예요."
+              : remaining > 0
+                ? v.end < 0
+                  ? "출근비가 하루 급여보다 많아요."
+                  : "출근비 회수까지 근무 " + minutesText(remaining)
+                : "일한 " +
+                  minutesText(worked) +
+                  " 중 " +
+                  minutesText(Math.max(0, Math.ceil(base - 1e-9) - Math.ceil(minutes - 1e-9))) +
+                  "이 남았어요.",
+            15,
+            500,
+          )}
+          <View style={[css.row, { marginTop: 6 }]}>
+            {txt(
+              before
+                ? "퇴근 후 예상"
+                : preview !== null
+                  ? "예상 잔액"
+                  : "출근비 뺀 수입",
+              15,
+              700,
+            )}
+            {txt(cash(before ? v.end : v.net), 22, 800, green)}
+          </View>
+          {!before &&
+            sec < shift.end * 60 &&
+            txt(
+              "퇴근까지 더 쓰지 않으면 " + cash(v.end) + "이 남아요.",
+              14,
+              500,
+              muted,
+            )}
+          {txt(v.recovery, 13, 700, green)}
+        </Pressable>
+      ) : (
+        <View style={css.tinted}>
+          {txt("쉬는 날이에요", 24, 800)}
+          {txt("살까 말까에서 가격을 근무시간으로 바꿔보세요.", 15)}
+        </View>
+      )}
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { modeFor, modes } from "../domain/model";
 import { View } from "react-native";
 import { offset, dateLabel } from "../domain/model";
@@ -7,6 +8,7 @@ import { ExpenseList } from "../components/ExpenseList";
 import { IncomeHeader } from "../components/IncomeHeader";
 import { TimeRuler } from "../components/TimeRuler";
 export function HomeScreen({ vm }: { vm: Workday }) {
+  const [expanded, toggle] = useState(false);
   const { txt, button, row, tint, mint, green } =
     themes[vm.s.theme ?? "mint"] ?? themes.mint;
   const { s, day, on, log, canClose, panel, jump, dates } = vm;
@@ -36,8 +38,20 @@ export function HomeScreen({ vm }: { vm: Workday }) {
         )}
         {on ? (
           <>
-            {<TimeRuler vm={vm} />}
-            {<ExpenseList vm={vm} />}
+            <View style={{ gap: 10, paddingVertical: 12 }}>
+              {vm.undoPurchase &&
+                button("비용을 기록했어요 · 실행 취소", vm.undoPurchase)}
+              {button("지금 살 물건은 몇 분일까?", () => vm.navigate(1), true)}
+              {button(
+                expanded ? "시간별 예상액 접기" : "시간별 예상액 보기",
+                () => {
+                  vm.seek(null);
+                  toggle(!expanded);
+                },
+              )}
+            </View>
+            {expanded && <TimeRuler vm={vm} />}
+            <ExpenseList vm={vm} />
             <View
               style={{
                 marginTop: "auto",

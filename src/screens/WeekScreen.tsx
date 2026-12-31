@@ -1,0 +1,138 @@
+import { useState, useMemo } from "react";
+import { View, Pressable } from "react-native";
+import type { Workday } from "../application/useWorkday";
+import { themes } from "../ui/shared";
+import { week, minutesText } from "../domain/insights";
+import { offset, dateLabel, calculate, modeFor, modes } from "../domain/model";
+export function WeekScreen({ vm }: { vm: Workday }) {
+  const { s, cash, day, today, jump, work } = vm;
+  const { css, txt, button, row, muted, mint, green } =
+    themes[s.theme ?? "mint"];
+  const [anchor, set] = useState(day);
+  const r = useMemo(() => week(s, anchor), [s, anchor]);
+  const prev = useMemo(() => week(s, offset(anchor, -7)), [s, anchor]);
+  const top = r.items[0];
+  const diff = r.time - prev.time;
+  return (
+    <View style={[css.panel, { gap: 10 }]}>
+      {txt("주간 리포트", 26, 800)}
+      <View style={css.row}>
+        {button("이전", () => set(offset(anchor, -7)))}
+        {txt(
+          r.start.slice(5).replace("-", "/") +
+            " – " +
+            r.dates[6].slice(5).replace("-", "/"),
+          16,
+          700,
+        )}
+        {button("다음", () => set(offset(anchor, 7)))}
+      </View>
+      <View
+        style={[css.tinted, { backgroundColor: mint, gap: 6, padding: 20 }]}
+      >
+        {txt("결산 " + r.count + "일 · 출근비 " + cash(r.cost), 15, 700, green)}
+        {txt(r.count ? minutesText(r.time) : "첫 결산을 기다려요", 28, 800)}
+        {txt(
+          r.count
+            ? minutesText(r.worked) + " 일하고 " + cash(r.net) + "이 남았어요."
+            : "퇴근 후 오늘 화면에서 결산하면 비용과 시간이 여기에 모여요.",
+          15,
+          500,
+        )}
+        {r.time > 0 && (
+          <View
+            style={{
+              flexDirection: "row",
+              height: 12,
+              overflow: "hidden",
+              borderRadius: 6,
+            }}
+          >
+            {r.items.map((x, i) => (
+              <View
+                key={x.name}
+                style={{
+                  flex: x.time,
+                  backgroundColor: [
+                    green,
+                    "#e7a544",
+                    "#9683cc",
+                    "#599bc1",
+                    "#bc7769",
+                  ][i % 5],
+                }}
+              />
+            ))}
+          </View>
+        )}
+        {r.count > 0 &&
+          r.count === prev.count &&
+          txt(
+            diff
+              ? "지난주 같은 일수보다 " +
+                  minutesText(Math.abs(diff)) +
+                  (diff > 0 ? " 더 들었어요." : " 덜 들었어요.")
+              : "지난주와 같은 시간이에요.",
+            14,
+            700,
+            green,
+          )}
+      </View>
+      {r.items.map((x, i) => (
+        <View key={x.name} style={[css.row, css.line]}>
+          <View style={[css.inline, { flex: 1 }]}>
+            <View
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: 5,
+                backgroundColor: [
+                  green,
+                  "#e7a544",
+                  "#9683cc",
+                  "#599bc1",
+                  "#bc7769",
+                ][i % 5],
+              }}
+            />
+            {txt(x.name, 15, 700)}
+          </View>
+          {txt(cash(x.cost), 14, 500, muted)}
+          {txt(minutesText(x.time), 15, 700, green)}
+        </View>
+      ))}
+      {top && (
+        <View style={[css.tinted, { gap: 5 }]}>
+          {txt("다음 주에 하나만 바꾼다면?", 16, 800)}
+          {txt(
+            top.name +
+              " 비용을 10% 줄이면 약 " +
+              cash(Math.round(top.cost / 10)) +
+              ", 근무 " +
+              minutesText(top.time / 10) +
+              "에 해당해요.",
+            15,
+          )}
+        </View>
+      )}
+      <View style={css.row}>
+        {txt("날짜별 기록", 20, 800)}
+        {button("이번 주", () => set(today))}
+      </View>
+      {r.dates.map((k) =>
+        row(
+          dateLabel(k),
+          !work(k)
+            ? modes[modeFor(s, k)]
+            : s.logs[k]?.done
+              ? cash(calculate(s.logs[k], 0).end)
+              : k > today
+                ? "예정"
+                : "미결산",
+          () => jump(k),
+        ),
+      )}
+      {button("날짜별 상세 보기", () => vm.navigate(4))}
+    </View>
+  );
+}
