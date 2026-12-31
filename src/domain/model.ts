@@ -81,6 +81,7 @@ export type Log = {
   days: number;
 };
 export type State = {
+  budgets?: Record<string, number>;
   theme?: "mint" | "blue" | "plum";
   rate?: Rate;
   leave?: Record<string, boolean>;

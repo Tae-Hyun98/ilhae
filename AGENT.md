@@ -64,12 +64,12 @@
 
 ## 5. 보안과 협업
 
-- 기본 저장 위치는 네이티브 workleft.db의 user_settings, work_schedules, expense_categories, daily_settlements, expenses 테이블, 웹 workleft-v1이다. 현재 별도 DB 암호화가 없어 테스트 값 사용을 권장한다.
+- 기본 저장 위치는 네이티브 workleft.db의 user_settings, work_schedules, expense_categories, daily_settlements, expenses, monthly_budgets 테이블, 웹 workleft-v1이다. 현재 별도 DB 암호화가 없어 테스트 값 사용을 권장한다.
 - 급여, 비용, 메모, 사용자 DB, 서명 키, 토큰을 로그·분석·광고·외부 에이전트에 전달하지 않는다. 검토용 예시는 가상 값으로 만든다. 비밀값은 소스나 EXPO_PUBLIC 변수에 넣지 않는다.
 - Codex는 직접 요구사항을 해석하고 로직·코드·테스트를 작성하며 통합 결과를 책임진다. 팀 검토를 요청받으면 Claude는 대안 로직과 저장 호환성, Gemini는 UX·예외·회귀를 독립 검토한다. 실제로 받은 의견만 기록한다.
 - 외부 도구가 연결되지 않으면 직접 검토하고 미참여를 밝힌다. 의견이 다르면 재현 가능한 테스트와 사용자 요구를 기준으로 결정한다.
 
-- src/data/sqliteStore.ts에서 스키마 버전을 관리한다. user_version=0의 data(id=1)는 원본 보관용이다. 버전 1 이상에서 다시 이전하지 않는다. 전체 초기화는 initial을 직접 전달해 구버전 사본까지 제거한다.
+- src/data/sqliteStore.ts에서 스키마 버전을 관리한다. user_version=0의 data(id=1)는 원본 보관용이다. 버전 1 이상에서는 구버전 사본을 다시 읽지 않는다. 버전 1에서 2로 이전할 때 monthly_budgets 테이블을 트랜잭션에서 생성한다. 월별 예산은 YYYY-MM 키와 양의 정수 금액으로 저장하고 잔액은 결산 기준으로 계산한다. 전체 초기화는 initial을 직접 전달해 구버전 사본까지 제거한다.
 - 저장된 State, Log 및 배열은 직접 수정하지 않는다. 저장 시 이전 상태와 참조를 비교하므로 변경 대상은 새 객체로 만든다. 날짜별 비용은 현재 기본 항목과 연결하지 않고 해당 날짜의 이름과 순서를 유지한다.
 - 변경 시 tests/sqlite.test.mjs에서 실제 파일 재열기, 이전 중단과 재시도, 이전 결과 대조 및 무결성을 확인한다.
 

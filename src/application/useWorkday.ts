@@ -15,6 +15,7 @@ import {
   editExpense,
   original,
 } from "../domain/model";
+import { withBudget } from "../domain/budget";
 import { save } from "../data/storage";
 import { useClock } from "./useClock";
 export function useWorkday(start: State) {
@@ -174,6 +175,10 @@ export function useWorkday(start: State) {
     }
   }
   return {
+    saveBudget: (period: string, amount: number | null) => {
+      warn("");
+      return commit(withBudget(s, period, amount));
+    },
     purchase: (next: Log) => {
       const after = { ...s, logs: { ...s.logs, [day]: next } };
       if (commit(after)) {

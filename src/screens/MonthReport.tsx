@@ -1,3 +1,4 @@
+import { BudgetCard } from "../components/BudgetCard";
 import { useMemo } from "react";
 import { View } from "react-native";
 import type { Workday } from "../application/useWorkday";
@@ -23,6 +24,7 @@ export function MonthReport({ vm, anchor, set }: Props) {
         {button("다음", () => set(monthStart(anchor, 1)))}
       </View>
       {r.start !== monthStart(today) && button("이번 달로 돌아가기", () => set(today))}
+      {!r.count && <BudgetCard key={r.start} vm={vm} report={r} />}
       {!r.count ? (
         <View style={[css.tinted, { gap: 8 }]}>
           {txt("이달에 완료한 결산이 없어요", 19, 800)}
@@ -51,6 +53,7 @@ export function MonthReport({ vm, anchor, set }: Props) {
             {txt("출근비를 뺀 예상 수입", 15, 500, muted)}
             {txt(cash(r.net), 16, 800)}
           </View>
+          <BudgetCard key={r.start} vm={vm} report={r} />
           <View style={{ marginTop: 12 }}>{txt("항목별 지출", 20, 800)}</View>
           {!r.cost && txt("결산한 날에 지출한 출근비가 없어요.", 15, 500, muted)}
           {r.items.map((item) => {

@@ -11,12 +11,18 @@ import {
   type Shift,
 } from "../domain/model.ts";
 
+import { validBudget } from "../domain/budget.ts";
+
 type Value = string | number | null;
 export interface Database {
   execSync(sql: string): void;
   runSync(sql: string, ...args: Value[]): unknown;
   getAllSync<T>(sql: string): T[];
 }
+const budgetSchema = `CREATE TABLE monthly_budgets (
+  period TEXT PRIMARY KEY NOT NULL,
+  amount INTEGER NOT NULL CHECK(amount BETWEEN 1 AND 999999999)
+);`;
 const schema = `
 CREATE TABLE user_settings (
  id INTEGER PRIMARY KEY CHECK(id=1), salary INTEGER NOT NULL CHECK(salary>0),
@@ -88,6 +94,13 @@ function validCosts(costs: number[], labels: string[]) {
 }
 export function validate(s: State) {
   validPay(s);
+  if (s.budgets !== undefined) {
+    check(s.budgets && typeof s.budgets === "object" && !Array.isArray(s.budgets));
+    for (const [period, amount] of Object.entries(s.budgets)) {
+      validDay(period + "-01");
+      check(validBudget(amount));
+    }
+  }
   validCosts(s.base, s.labels ?? original);
   check(s.theme === undefined || ["mint", "blue", "plum"].includes(s.theme));
   check(s.onboarding === undefined || typeof s.onboarding === "boolean");
@@ -137,6 +150,15 @@ function settings(s: State) {
 }
 function saveChanges(db: Database, s: State, prev?: State) {
   validate(s);
+  if (s.budgets !== prev?.budgets) {
+    const periods = new Set([...Object.keys(s.budgets ?? {}), ...Object.keys(prev?.budgets ?? {})]);
+    for (const period of periods) {
+      const amount = s.budgets?.[period];
+      if (amount === prev?.budgets?.[period]) continue;
+      if (amount === undefined) db.runSync("DELETE FROM monthly_budgets WHERE period=?", period);
+      else db.runSync("INSERT OR REPLACE INTO monthly_budgets(period,amount) VALUES(?,?)", period, amount);
+    }
+  }
   if (!prev || JSON.stringify(settings(s)) !== JSON.stringify(settings(prev))) {
     db.runSync(
       "INSERT OR REPLACE INTO user_settings(id,salary,days,rate,theme,shift,onboarding) VALUES(1,?,?,?,?,?,?)",
@@ -227,7 +249,11 @@ function read(db: Database): State {
     PayRow & { theme: State["theme"] | null; onboarding: number | null }
   >("SELECT * FROM user_settings WHERE id=1");
   check(r);
+  const budgetRows = db.getAllSync<{ period: string; amount: number }>(
+    "SELECT period,amount FROM monthly_budgets",
+  );
   const s: State = {
+    ...(budgetRows.length ? { budgets: Object.fromEntries(budgetRows.map(x => [x.period, x.amount])) } : {}),
     salary: r.salary,
     days: r.days,
     shift: decode(r.shift),
@@ -291,7 +317,7 @@ function read(db: Database): State {
 
 // Compare active fields independent of key order and optional legacy defaults.
 function snapshot(s: State) {
-  const entries = (m: Record<string, boolean>) =>
+  const entries = (m: Record<string, boolean | number>) =>
     Object.keys(m)
       .sort()
       .map((k) => [k, m[k]]);
@@ -299,6 +325,7 @@ function snapshot(s: State) {
     settings(s),
     s.base,
     s.labels ?? original,
+    entries(s.budgets ?? {}),
     entries(s.schedule),
     entries(s.leave ?? {}),
     Object.keys(s.logs)
@@ -341,7 +368,13 @@ export function openStore(db: Database) {
     const version = db.getAllSync<{ user_version: number }>(
       "PRAGMA user_version",
     )[0].user_version;
-    if (version === 1) return read(db);
+    if (version === 2) return read(db);
+    if (version === 1) {
+      db.execSync(budgetSchema);
+      const migrated = read(db);
+      db.execSync("PRAGMA user_version=2");
+      return migrated;
+    }
     check(version === 0);
     const exists =
       db.getAllSync(
@@ -352,10 +385,11 @@ export function openStore(db: Database) {
       : undefined;
     const source: State = old ? JSON.parse(old.body) : initial;
     db.execSync(schema);
+    db.execSync(budgetSchema);
     saveChanges(db, source);
     const restored = read(db);
     check(snapshot(source) === snapshot(restored));
-    db.execSync("PRAGMA user_version=1");
+    db.execSync("PRAGMA user_version=2");
     return restored;
   });
   return {

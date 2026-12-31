@@ -47,15 +47,15 @@ function setup(t, source) {
   };
   return { sql, db, one: (q) => sql.prepare(q).get() };
 }
-test("신규 DB의 다섯 테이블과 설정", (t) => {
+test("신규 DB의 여섯 테이블과 설정", (t) => {
   const { db, one } = setup(t);
   const s = openStore(db).load();
   assert.equal(s.salary, initial.salary);
   assert.equal(
     one("SELECT count(*) n FROM sqlite_master WHERE type='table'").n,
-    5,
+    6,
   );
-  assert.equal(one("PRAGMA user_version").user_version, 1);
+  assert.equal(one("PRAGMA user_version").user_version, 2);
 });
 test("야간 재택·일회성·삭제된 기본비·연말 리포트와 원본 보존", (t) => {
   const s = fixture(),
@@ -158,9 +158,9 @@ test("전체 초기화 시 구버전 사본과 하위 지출 삭제", (t) => {
 });
 test("지원하지 않는 미래 DB는 수정하지 않음", (t) => {
   const { db, sql, one } = setup(t);
-  sql.exec("PRAGMA user_version=2");
+  sql.exec("PRAGMA user_version=3");
   assert.throws(() => openStore(db));
-  assert.equal(one("PRAGMA user_version").user_version, 2);
+  assert.equal(one("PRAGMA user_version").user_version, 3);
 });
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -223,4 +223,28 @@ test("복원은 기존 일자를 교체하고 재조회 불일치면 전체 롤�
   const restored = openStore(db).load();
   assert.equal(restored.theme, "blue");
   assert.deepEqual(Object.keys(restored.logs), ["2027-02-04"]);
+});
+
+test("v1 예산 테이블 이전 실패 시 롤백 후 재시도 및 초기화", (t) => {
+  const { db, sql, one } = setup(t);
+  openStore(db).save(fixture());
+  const before = openStore(db).load();
+  sql.exec("DROP TABLE monthly_budgets; PRAGMA user_version=1");
+  assert.throws(() => openStore({ ...db, execSync(q) {
+    if (q.includes("user_version=2")) throw Error("중단");
+    db.execSync(q);
+  } }), /중단/);
+  assert.equal(one("PRAGMA user_version").user_version, 1);
+  const store = openStore(db);
+  assert.deepEqual(store.load(), before);
+  const budgets = { "2026-12": 300000, "2027-01": 200000 };
+  store.save({ ...before, budgets }, true);
+  assert.deepEqual(openStore(db).load().budgets, budgets);
+  store.save({ ...before, budgets: { "2027-01": 250000 } }, true);
+  assert.deepEqual(openStore(db).load().budgets, { "2027-01": 250000 });
+  store.save(before, true);
+  assert.equal(openStore(db).load().budgets, undefined);
+  store.save({ ...before, budgets });
+  store.save(initial);
+  assert.equal(one("SELECT count(*) n FROM monthly_budgets").n, 0);
 });
