@@ -52,7 +52,6 @@ export function BuyScreen({ vm }: { vm: Workday }) {
       {txt("살까 말까", 26, 800)}
       {txt(dateLabel(day) + " · 내 급여로 계산하는 가격", 14, 500, muted)}
       <TextInput
-        autoFocus
         keyboardType="number-pad"
         accessibilityLabel="구매 가격"
         placeholder="가격을 입력하세요 (원)"
