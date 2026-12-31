@@ -1,3 +1,4 @@
+import { BackupScreen } from "../screens/BackupScreen";
 import { DayPlanScreen } from "../screens/DayPlanScreen";
 import { SetupScreen } from "../screens/SetupScreen";
 import { View, ScrollView, Pressable } from "react-native";
@@ -19,7 +20,8 @@ export function Main({ start }: { start: State }) {
     themes[vm.s.theme ?? "mint"] ?? themes.mint;
   const { tab, calendar, modal, error, w, day, navigate } = vm;
   if (vm.planning) return <DayPlanScreen key={day} vm={vm} />;
-  if (vm.s.onboarding || vm.setup) return <SetupScreen vm={vm} />;
+  if ((vm.s.onboarding && tab !== 5) || vm.setup)
+    return <SetupScreen vm={vm} />;
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: mint, alignItems: "center" }}
@@ -31,7 +33,9 @@ export function Main({ start }: { start: State }) {
           contentContainerStyle={{ flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
         >
-          {calendar ? (
+          {tab === 5 ? (
+            <BackupScreen vm={vm} />
+          ) : calendar ? (
             <CalendarScreen vm={vm} />
           ) : tab === 0 ? (
             <HomeScreen vm={vm} />
@@ -46,38 +50,40 @@ export function Main({ start }: { start: State }) {
           )}
         </ScrollView>
         {!!error && !modal && txt(error, 14, 700, "#b33322")}
-        <View
-          style={[
-            css.row,
-            { borderTopWidth: 1, borderColor: "#e1eae6", height: 66 },
-          ]}
-        >
-          {[House, Calculator, ChartColumn].map((Icon, i) => {
-            let color = tab === i ? green : muted;
-            return (
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityState={{ selected: i === tab }}
-                key={i}
-                onPress={() => navigate(i)}
-                style={{
-                  flex: 1,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  height: 64,
-                  gap: 4,
-                }}
-              >
-                <Icon
-                  size={24}
-                  color={color}
-                  strokeWidth={tab === i ? 2.5 : 1.8}
-                />
-                {txt(["오늘", "살까 말까", "리포트"][i], 13, 700, color)}
-              </Pressable>
-            );
-          })}
-        </View>
+        {tab !== 5 && (
+          <View
+            style={[
+              css.row,
+              { borderTopWidth: 1, borderColor: "#e1eae6", height: 66 },
+            ]}
+          >
+            {[House, Calculator, ChartColumn].map((Icon, i) => {
+              let color = tab === i ? green : muted;
+              return (
+                <Pressable
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: i === tab }}
+                  key={i}
+                  onPress={() => navigate(i)}
+                  style={{
+                    flex: 1,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    height: 64,
+                    gap: 4,
+                  }}
+                >
+                  <Icon
+                    size={24}
+                    color={color}
+                    strokeWidth={tab === i ? 2.5 : 1.8}
+                  />
+                  {txt(["오늘", "살까 말까", "리포트"][i], 13, 700, color)}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
         {modal && <EditSheet vm={vm} />}
       </View>
     </SafeAreaView>

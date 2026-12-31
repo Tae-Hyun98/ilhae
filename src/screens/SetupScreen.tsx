@@ -230,6 +230,7 @@ export function SetupScreen({ vm }: { vm: Workday }) {
             () => finish(),
             true,
           )}
+          {s.onboarding && button("백업에서 복원", () => vm.navigate(5))}
           {button(s.onboarding ? "예시로 둘러보기" : "취소", () =>
             s.onboarding ? finish(true) : setSetup(false),
           )}

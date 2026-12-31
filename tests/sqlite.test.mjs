@@ -202,3 +202,25 @@ test("파일 DB를 닫고 다시 열어도 변경한 일별 기록과 사용자 
   );
   assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(), []);
 });
+test("복원은 기존 일자를 교체하고 재조회 불일치면 전체 롤백", (t) => {
+  const { db, sql } = setup(t, JSON.stringify(fixture()));
+  const store = openStore(db),
+    before = store.load();
+  const next = planDay(
+    { ...initial, theme: "blue" },
+    "2027-02-04",
+    "office",
+    0,
+  );
+  sql.exec(
+    "CREATE TRIGGER mismatch AFTER INSERT ON expenses BEGIN UPDATE expenses SET amount=amount+1 WHERE day=NEW.day AND slot=NEW.slot; END",
+  );
+  assert.throws(() => store.save(next, true));
+  assert.deepEqual(openStore(db).load(), before);
+  assert.equal(store.load(), before);
+  sql.exec("DROP TRIGGER mismatch");
+  store.save(next, true);
+  const restored = openStore(db).load();
+  assert.equal(restored.theme, "blue");
+  assert.deepEqual(Object.keys(restored.logs), ["2027-02-04"]);
+});

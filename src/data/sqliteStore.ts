@@ -86,7 +86,7 @@ function validCosts(costs: number[], labels: string[]) {
       labels.every((x) => typeof x === "string"),
   );
 }
-function validate(s: State) {
+export function validate(s: State) {
   validPay(s);
   validCosts(s.base, s.labels ?? original);
   check(s.theme === undefined || ["mint", "blue", "plum"].includes(s.theme));
@@ -360,9 +360,10 @@ export function openStore(db: Database) {
   });
   return {
     load: () => current,
-    save(next: State) {
+    save(next: State, verifyRestore = false) {
       transaction(db, () => {
         saveChanges(db, next, current);
+        if (verifyRestore) check(snapshot(next) === snapshot(read(db)));
         // Only the app's confirmed full reset passes the initial singleton.
         if (next === initial) db.execSync("DROP TABLE IF EXISTS data");
       });

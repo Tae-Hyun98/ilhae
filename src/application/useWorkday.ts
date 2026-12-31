@@ -170,6 +170,22 @@ export function useWorkday(start: State) {
             if (commit(undo.before)) remember(null);
           }
         : null,
+    restoreBackup: (state: State) => {
+      try {
+        save(state, true);
+      } catch {
+        return false;
+      }
+      set(state);
+      remember(null);
+      choose("");
+      seek(null);
+      setDraft(state.schedule);
+      setLabel("");
+      warn("");
+      if (state.onboarding) navigate(0);
+      return true;
+    },
     savePlan: (next: State) => {
       if (!commit(next)) return false;
       if (currentDay(next, now) !== day) choose(day);

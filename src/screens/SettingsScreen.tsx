@@ -81,6 +81,7 @@ export function SettingsScreen({ vm }: { vm: Workday }) {
         500,
         muted,
       )}
+      {button("백업 및 내보내기", () => vm.navigate(5), true)}
       {button("기록 및 설정 초기화", () => panel("reset"))}
     </View>
   );
