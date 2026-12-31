@@ -1,5 +1,5 @@
-import { weekday, type State } from "./model.ts";
-import type { month } from "./insights.ts";
+import { calculate, logFor, weekday, type State } from "./model.ts";
+import { month } from "./insights.ts";
 
 export function validBudget(value: number) {
   return Number.isInteger(value) && value > 0 && value <= 999999999;
@@ -31,4 +31,15 @@ export function budgetSummary(s: State, report: ReturnType<typeof month>, today:
     daily: days ? Math.floor(Math.max(0, remaining) / days) : null,
     percent: Math.floor(report.cost * 100 / limit),
   };
+}
+
+// Include the selected day exactly once, as if settled at its current cost.
+export function purchaseBaseline(s: State, day: string) {
+  const limit = s.budgets?.[day.slice(0, 7)];
+  if (!limit || s.leave?.[day] || !(s.schedule[day] ?? weekday(day))) return null;
+  const report = month(s, day);
+  const log = logFor(s, day);
+  const cost = calculate(log, 0).cost;
+  const otherDays = report.cost - (log.done ? cost : 0);
+  return { limit, before: limit - otherDays - cost, cost };
 }
