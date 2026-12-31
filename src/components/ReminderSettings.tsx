@@ -1,0 +1,84 @@
+import { View, Switch, Linking } from "react-native";
+import { themes } from "../ui/shared";
+import { planReminders, type Kind } from "../domain/reminders";
+import type { Workday } from "../application/useWorkday";
+export function ReminderSettings({ vm }: { vm: Workday }) {
+  const { css, txt, green, muted, button } = themes[vm.s.theme ?? "mint"];
+  const { prefs, available, status, busy, toggle, retry } = vm.reminders;
+  const plan = planReminders(vm.s, prefs, new Date());
+  function option(k: Kind, title: string) {
+    const item = plan.find((x) => x.kind === k);
+    const date = item && new Date(item.at);
+    const label = date
+      ? date.toLocaleString("ko-KR", {
+          month: "long",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        })
+      : "예정된 근무 없음";
+    return (
+      <View style={[css.row, { gap: 12, minHeight: 56 }]}>
+        <View style={{ flex: 1, gap: 4 }}>
+          {txt(title, 16, 700)}
+          {txt(
+            prefs[k] && !status
+              ? label
+              : k === "start"
+                ? "출근 시각에 일정 확인"
+                : "퇴근 시각에 미결산 알림",
+            14,
+            500,
+            muted,
+          )}
+        </View>
+        <Switch
+          accessibilityLabel={title}
+          disabled={busy || !available}
+          value={prefs[k]}
+          onValueChange={() => toggle(k)}
+          trackColor={{ true: green }}
+        />
+      </View>
+    );
+  }
+  return (
+    <View style={[css.tinted, { gap: 8 }]}>
+      {txt("근무 알림", 19, 800)}
+      {option("start", "출근 알림")}
+      {option("end", "퇴근 · 결산 알림")}
+      {!available ? (
+        txt("알림은 Android·iOS 설치 앱에서 설정할 수 있어요.", 14, 500, muted)
+      ) : (
+        <>
+          {txt(
+            "휴무·연차와 결산한 날은 제외해요. 알림에는 금액이 표시되지 않아요. 앱을 열 때마다 오늘부터 28일간의 일정을 예약해요.",
+            14,
+            500,
+            muted,
+          )}
+          {status === "blocked" && (
+            <>
+              {txt(
+                "기기 설정에서 알림을 허용한 후 스위치를 확인해 주세요.",
+                14,
+                700,
+                green,
+              )}
+              {button("기기 알림 설정 열기", () => {
+                void Linking.openSettings().catch(retry);
+              })}
+            </>
+          )}
+          {status === "error" && (
+            <>
+              {txt("알림 예약을 확인할 수 없어요.", 14, 700, green)}
+              {button("다시 시도", retry)}
+            </>
+          )}
+        </>
+      )}
+    </View>
+  );
+}

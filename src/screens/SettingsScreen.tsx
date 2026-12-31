@@ -1,3 +1,4 @@
+import { ReminderSettings } from "../components/ReminderSettings";
 import { Preferences } from "../components/Preferences";
 import { rates, modeFor, modes } from "../domain/model";
 import { standard, clock } from "../domain/model";
@@ -29,6 +30,7 @@ export function SettingsScreen({ vm }: { vm: Workday }) {
 
       {row(dateLabel(day), modes[modeFor(s, day)], () => vm.plan(true))}
       <Preferences vm={vm} />
+      <ReminderSettings vm={vm} />
       <View style={{ marginTop: 8 }}>{txt("급여 기준", 20, 800)}</View>
       {row(
         "급여 유형",

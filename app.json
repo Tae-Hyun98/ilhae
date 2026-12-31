@@ -2,11 +2,11 @@
   "expo": {
     "name": "일해서뭐남지",
     "slug": "workleft",
-    "version": "0.10.0",
+    "version": "0.11.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
-      "versionCode": 11,
+      "versionCode": 12,
       "package": "com.workleft.mintday",
       "allowBackup": false,
       "blockedPermissions": [
@@ -30,7 +30,8 @@
           "iosAppId": "ca-app-pub-3940256099942544~1458002511",
           "delayAppMeasurementInit": true
         }
-      ]
+      ],
+      "expo-notifications"
     ]
   }
 }

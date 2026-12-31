@@ -1,3 +1,4 @@
+import { useReminders } from "./useReminders";
 import { groupAmount } from "../domain/amount";
 import { currentDay, relativeSeconds, standard } from "../domain/model";
 import { useEffect, useState } from "react";
@@ -84,6 +85,21 @@ export function useWorkday(start: State) {
     navigate(0);
     seek(null);
   }
+  const reminders = useReminders(s, now, (date, kind) => {
+    if (s.onboarding) return;
+    plan(false);
+    setSetup(false);
+    panel("");
+    jump(date);
+    const record = logFor(s, date);
+    if (
+      kind === "end" &&
+      work(date) &&
+      !record.done &&
+      relativeSeconds(date, new Date()) >= (record.shift ?? standard).end * 60
+    )
+      panel("close");
+  });
   function dates(mode: string) {
     show(day.slice(0, 7));
     cal(mode);
@@ -187,6 +203,7 @@ export function useWorkday(start: State) {
       if (state.onboarding) navigate(0);
       return true;
     },
+    reminders,
     testAds,
     setTestAds,
     savePlan: (next: State) => {
