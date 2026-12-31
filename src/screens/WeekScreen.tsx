@@ -1,3 +1,4 @@
+import { ReportBanner } from "../components/ReportBanner";
 import { useState, useMemo } from "react";
 import { View, Pressable } from "react-native";
 import type { Workday } from "../application/useWorkday";
@@ -133,6 +134,7 @@ export function WeekScreen({ vm }: { vm: Workday }) {
         ),
       )}
       {button("날짜별 상세 보기", () => vm.navigate(4))}
+      {vm.testAds && r.count > 0 && vm.w >= 320 && <ReportBanner />}
     </View>
   );
 }

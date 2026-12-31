@@ -82,6 +82,17 @@ export function SettingsScreen({ vm }: { vm: Workday }) {
         muted,
       )}
       {button("백업 및 내보내기", () => vm.navigate(5), true)}
+      <View style={css.tinted}>
+        {row("테스트 광고", vm.testAds ? "켜짐" : "꺼짐", () =>
+          vm.setTestAds(!vm.testAds),
+        )}
+        {txt(
+          "이번 실행 동안 결산이 있는 리포트 하단에만 표시해요. 설치 앱은 Google에 테스트 광고를 요청하고, 웹과 Expo Go는 위치만 보여줘요.",
+          14,
+          500,
+          muted,
+        )}
+      </View>
       {button("기록 및 설정 초기화", () => panel("reset"))}
     </View>
   );

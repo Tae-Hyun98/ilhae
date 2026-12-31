@@ -22,6 +22,7 @@ export function useWorkday(start: State) {
     before: State;
     after: State;
   } | null>(null);
+  const [testAds, setTestAds] = useState(false);
   const [setup, setSetup] = useState(false);
   const [planning, plan] = useState(false);
   const now = useClock();
@@ -186,6 +187,8 @@ export function useWorkday(start: State) {
       if (state.onboarding) navigate(0);
       return true;
     },
+    testAds,
+    setTestAds,
     savePlan: (next: State) => {
       if (!commit(next)) return false;
       if (currentDay(next, now) !== day) choose(day);
