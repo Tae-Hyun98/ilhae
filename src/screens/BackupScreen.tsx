@@ -16,6 +16,7 @@ function summary(s: State) {
       (n, i) => n && i !== 3,
     ).length +
     "개" +
+    "\n월 예산 " + Object.keys(s.budgets ?? {}).length + "개월" +
     (keys.length ? "\n" + keys[0] + " ~ " + keys[keys.length - 1] : "")
   );
 }
@@ -76,7 +77,7 @@ export function BackupScreen({ vm }: { vm: Workday }) {
           )}
           {txt(summary(preview.state))}
           {txt(
-            "현재 급여, 설정, 일정과 모든 지출·결산이 백업 내용으로 교체됩니다. 기존 기록과 합쳐지지 않아요.",
+            "현재 급여, 설정, 일정, 월 예산과 모든 지출·결산이 백업 내용으로 교체됩니다. 기존 기록과 합쳐지지 않아요.",
             15,
             700,
             "#a12b20",

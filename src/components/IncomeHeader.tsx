@@ -17,16 +17,16 @@ export function IncomeHeader({ vm }: { vm: Workday }) {
     <View
       style={{
         paddingHorizontal: 20,
-        paddingTop: 16,
+        paddingTop: 6,
         paddingBottom: 24,
-        gap: 12,
+        gap: 2,
         backgroundColor: "white",
       }}
     >
       <View style={css.row}>
         {txt("일해서뭐남지", 22, 800, green)}
         <Pressable
-          hitSlop={10}
+          style={[css.iconButton, { marginRight: -10 }]}
           accessibilityRole="button"
           accessibilityLabel="설정"
           onPress={() => vm.navigate(3)}
@@ -36,9 +36,10 @@ export function IncomeHeader({ vm }: { vm: Workday }) {
       </View>
       <View style={css.row}>
         <Pressable
-          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityHint="달력에서 날짜 선택"
           onPress={() => vm.dates("pick")}
-          style={css.inline}
+          style={[css.inline, { minHeight: 48 }]}
         >
           {txt(dateLabel(day), 15, 700)}
           <ChevronDown size={16} color={muted} />
@@ -56,7 +57,10 @@ export function IncomeHeader({ vm }: { vm: Workday }) {
       </View>
       {on ? (
         <Pressable
-          accessibilityLabel="계산 기준 보기"
+          accessibilityRole="button"
+          accessibilityLabel={dateLabel(day) + " " + (preview !== null ? "미리보기 " : "") +
+            "출근비 " + minutesText(minutes) + ", " + (before ? "퇴근 후 예상 " : "출근비 뺀 수입 ") +
+            cash(before ? v.end : v.net) + ", 계산 기준 보기"}
           onPress={() => vm.panel("info")}
           style={{
             backgroundColor: mint,
@@ -69,7 +73,7 @@ export function IncomeHeader({ vm }: { vm: Workday }) {
             preview !== null
               ? clock(sec) + " 미리보기 · 출근비 환산"
               : before
-                ? "오늘 출근비를 벌려면"
+                ? "출근비를 벌려면"
                 : "출근비를 버는 데 필요한 시간",
             15,
             700,
@@ -113,7 +117,7 @@ export function IncomeHeader({ vm }: { vm: Workday }) {
             15,
             500,
           )}
-          <View style={[css.row, { marginTop: 6 }]}>
+          <View style={[css.row, { marginTop: 6, flexWrap: "wrap", gap: 6 }]}>
             {txt(
               before
                 ? "퇴근 후 예상"
@@ -133,7 +137,10 @@ export function IncomeHeader({ vm }: { vm: Workday }) {
               500,
               muted,
             )}
-          {txt(v.recovery, 13, 700, green)}
+          <View style={[css.row, { gap: 6, flexWrap: "wrap" }]}>
+            {txt(v.recovery, 13, 700, green)}
+            {txt("계산 기준 ›", 13, 700, green)}
+          </View>
         </Pressable>
       ) : (
         <View style={css.tinted}>

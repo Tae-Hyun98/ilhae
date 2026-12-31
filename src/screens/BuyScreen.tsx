@@ -106,6 +106,7 @@ export function BuyScreen({ vm }: { vm: Workday }) {
       )}
       {on && amount > 0 && (
         <>
+          {txt("구매 항목 · 선택", 15, 700)}
           <TextInput
             accessibilityLabel="구매 항목"
             placeholder="이름 (비워두면 기타)"
@@ -138,7 +139,7 @@ export function BuyScreen({ vm }: { vm: Workday }) {
           )}
           {preview?.next ? (
             <>
-              {txt("구매하면 어떻게 달라질까요?", 18, 800)}
+              {txt(change ? "수정 전후 비교" : "구매 전후 비교", 18, 800)}
               {[
                 [
                   "출근비에 쓴 시간",
@@ -148,7 +149,7 @@ export function BuyScreen({ vm }: { vm: Workday }) {
                 ["현재 남는 돈", cash(v.net), cash(v.net - delta)],
                 ["퇴근 후 예상", cash(v.end), cash(v.end - delta)],
               ].map(([k, a, b]) => (
-                <View key={k} style={[css.row, css.line]}>
+                <View key={k} style={[css.row, css.line, { flexWrap: "wrap" }]}>
                   {txt(k, 14, 500, muted)}
                   {txt(a + " → " + b, 15, 700, green)}
                 </View>

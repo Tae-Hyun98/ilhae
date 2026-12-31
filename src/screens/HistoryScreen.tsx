@@ -23,7 +23,10 @@ export function HistoryScreen({ vm }: { vm: Workday }) {
   } = vm;
   return (
     <View style={[css.panel, { gap: 8 }]}>
-      {txt("기록", 26, 800)}
+      <View style={css.row}>
+        {txt("기록", 26, 800)}
+        {button("리포트로", () => vm.navigate(2))}
+      </View>
       {button(dateLabel(day) + "  ▾", () => dates("pick"))}
       {on ? (
         <>

@@ -43,6 +43,7 @@ function createTheme(
     return (
       <Pressable
         key={label}
+        accessibilityRole={run ? "button" : undefined}
         disabled={!run}
         onPress={run}
         style={[css.row, css.line]}
@@ -60,6 +61,12 @@ function createTheme(
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+    },
+    iconButton: {
+      width: 48,
+      height: 48,
+      alignItems: "center",
+      justifyContent: "center",
     },
     inline: { flexDirection: "row", alignItems: "center", gap: 8 },
     panel: { padding: 20, gap: 16, paddingBottom: 28 },

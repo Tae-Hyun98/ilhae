@@ -64,7 +64,7 @@ export function Main({ start }: { start: State }) {
                   accessibilityRole="tab"
                   accessibilityState={{ selected: i === tab }}
                   key={i}
-                  onPress={() => navigate(i)}
+                  onPress={() => i === 0 ? vm.goToday() : navigate(i)}
                   style={{
                     flex: 1,
                     alignItems: "center",

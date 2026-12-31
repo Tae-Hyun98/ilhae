@@ -30,27 +30,27 @@ export function CalendarScreen({ vm }: { vm: Workday }) {
     show(key(d).slice(0, 7));
   }
   return (
-    <View style={css.panel}>
+    <View style={[css.panel, { gap: 10 }]}>
       <View style={css.inline}>
-        <Pressable hitSlop={10} onPress={() => cal("")}>
+        <Pressable accessibilityRole="button" accessibilityLabel="뒤로" style={[css.iconButton, { marginLeft: -12 }]} onPress={() => cal("")}>
           <ChevronLeft color={ink} />
         </Pressable>
         {txt(editMode ? "출근 날짜 설정" : "날짜 선택", 24, 800)}
       </View>
       {txt(
         editMode
-          ? "색이 채워진 날이 출근일이에요. 날짜를 눌러 휴무로 바꿔 보세요."
-          : "확인할 날짜를 선택하세요.",
+          ? "점이 있는 날은 출근일이에요. 날짜를 눌러 출근과 휴무를 바꿔 보세요."
+          : "점은 출근일을 뜻해요. 확인할 날짜를 누르세요.",
         14,
         500,
         muted,
       )}
       <View style={css.row}>
-        <Pressable hitSlop={10} onPress={() => move(-1)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="이전 달" style={css.iconButton} onPress={() => move(-1)}>
           <ChevronLeft color={green} />
         </Pressable>
         {txt(month.replace("-", "년 ") + "월", 20, 700)}
-        <Pressable hitSlop={10} onPress={() => move(1)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="다음 달" style={css.iconButton} onPress={() => move(1)}>
           <ChevronRight color={green} />
         </Pressable>
       </View>
@@ -71,9 +71,11 @@ export function CalendarScreen({ vm }: { vm: Workday }) {
             style={{ width: "14.28%", padding: 2, alignItems: "center" }}
           >
             {i < 7 ? (
-              txt(d, 14, 500, i === 0 ? "#cf5948" : muted)
+              txt(d, 14, 500, i === 0 ? "#aa3928" : muted)
             ) : d ? (
               <Pressable
+                accessibilityRole={editMode ? "checkbox" : "button"}
+                accessibilityState={editMode ? { checked: isWork(d) } : { selected: d === day }}
                 accessibilityLabel={
                   dateLabel(d) + (isWork(d) ? " 출근" : " 휴무")
                 }
@@ -82,7 +84,8 @@ export function CalendarScreen({ vm }: { vm: Workday }) {
                 }
                 style={{
                   width: "100%",
-                  aspectRatio: 1,
+                  minHeight: 48,
+                  gap: 4,
                   justifyContent: "center",
                   alignItems: "center",
                   borderRadius: 12,
@@ -92,6 +95,7 @@ export function CalendarScreen({ vm }: { vm: Workday }) {
                 }}
               >
                 {txt(Number(d.slice(-2)), 16, 700, isWork(d) ? green : muted)}
+                <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: isWork(d) ? green : "transparent" }} />
               </Pressable>
             ) : null}
           </View>
@@ -148,7 +152,7 @@ export function CalendarScreen({ vm }: { vm: Workday }) {
         </>
       ) : (
         <>
-          {button("오늘로 이동", () => jump(today), true)}
+          {button("오늘로 이동", vm.goToday, true)}
           {button("출근 날짜 설정", () => cal("edit"))}
         </>
       )}

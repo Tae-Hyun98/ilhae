@@ -1,3 +1,4 @@
+import { minutesText } from "../domain/insights";
 import { useState } from "react";
 import {
   ScrollView,
@@ -60,7 +61,10 @@ export function DayPlanScreen({ vm }: { vm: Workday }) {
           contentContainerStyle={[css.panel, { gap: 16 }]}
           keyboardShouldPersistTaps="handled"
         >
-          {txt(dateLabel(day), 16, 700, green)}
+          <View style={css.row}>
+            {txt(dateLabel(day), 16, 700, green)}
+            {button("취소", () => plan(false))}
+          </View>
           {txt("근무 형태", 26, 800)}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             {(Object.keys(modes) as Mode[]).map((m) => (
@@ -132,7 +136,7 @@ export function DayPlanScreen({ vm }: { vm: Workday }) {
                   green,
                 )}
                 {txt(
-                  "휴게 제외 " + paidMinutes(shift) + "분 · 출근비 차감 후",
+                  "휴게 제외 " + minutesText(paidMinutes(shift)) + " · 출근비 차감 후",
                   14,
                   500,
                   muted,
@@ -161,7 +165,6 @@ export function DayPlanScreen({ vm }: { vm: Workday }) {
             )}
           {!!vm.error && txt(vm.error, 14, 700, "#973023")}
           {button("근무 형태 저장", save, true)}
-          {button("취소", () => plan(false))}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

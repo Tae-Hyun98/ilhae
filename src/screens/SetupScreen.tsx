@@ -124,12 +124,14 @@ export function SetupScreen({ vm }: { vm: Workday }) {
         >
           {txt("일해서뭐남지", 18, 800, green)}
           {txt(
-            s.onboarding ? "출근비를 빼면 얼마가 남을까요?" : "급여와 근무시간",
+            s.onboarding ? "하루에 얼마가 남을까요?" : "급여와 근무시간",
             25,
             800,
           )}
           {txt(
-            "교통비와 식비를 벌려면 몇 분을 일해야 할까요? 급여와 근무시간을 입력하면 퇴근할 때 얼마가 남는지도 알 수 있어요.",
+            s.onboarding
+              ? "급여와 근무시간을 입력하면 출근비를 뺀 수입과 지출에 쓴 시간을 계산해요."
+              : "변경한 기준은 아직 기록하지 않은 날부터 적용돼요.",
             15,
             500,
             muted,
@@ -161,7 +163,12 @@ export function SetupScreen({ vm }: { vm: Workday }) {
           </View>
           <View style={{ gap: 12 }}>
             {field(0, rates[rate] + " (원)")}
-            {rate !== "hourly" && field(1, "월 환산 근무일")}
+            {rate !== "hourly" && (
+              <>
+                {field(1, "월 환산 근무일")}
+                {txt("하루 급여를 계산할 때 쓰는 일수예요. 실제 출근일은 설정에서 따로 골라요.", 14, 500, muted)}
+              </>
+            )}
           </View>
           <View style={css.inline}>
             {field(2, "출근")}
@@ -186,7 +193,7 @@ export function SetupScreen({ vm }: { vm: Workday }) {
             </View>
           )}
           {txt(
-            "24시간제로 입력하세요. 예: 0830 또는 08:30\n퇴근이 출근보다 이르면 다음 날로 계산해요. 휴게도 실제 시각으로 입력하세요.",
+            "08:30 또는 0830처럼 입력하세요. 퇴근 시각이 출근보다 이르면 다음 날로 계산해요.",
             14,
             500,
             muted,

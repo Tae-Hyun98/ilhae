@@ -41,7 +41,13 @@ export function HomeScreen({ vm }: { vm: Workday }) {
             <View style={{ gap: 10, paddingVertical: 12 }}>
               {vm.undoPurchase &&
                 button("비용을 기록했어요 · 실행 취소", vm.undoPurchase)}
-              {button("지금 살 물건은 몇 분일까?", () => vm.navigate(1), true)}
+              {canClose
+                ? button(
+                    log.done ? "결산 보기" : day === vm.today ? "오늘 결산하기" : "선택한 날 결산하기",
+                    () => panel("close"),
+                    true,
+                  )
+                : button("지금 살 물건은 몇 분일까?", () => vm.navigate(1), true)}
               {button(
                 expanded ? "시간별 예상액 접기" : "시간별 예상액 보기",
                 () => {
@@ -52,21 +58,7 @@ export function HomeScreen({ vm }: { vm: Workday }) {
             </View>
             {expanded && <TimeRuler vm={vm} />}
             <ExpenseList vm={vm} />
-            <View
-              style={{
-                marginTop: "auto",
-                paddingVertical: canClose ? 16 : 8,
-                gap: 10,
-              }}
-            >
-              {canClose
-                ? button(
-                    log.done ? "결산 보기" : "오늘 결산하기",
-                    () => panel("close"),
-                    true,
-                  )
-                : null}
-            </View>
+            <View style={{ height: 20 }} />
           </>
         ) : (
           <View style={{ paddingVertical: 24, gap: 10 }}>

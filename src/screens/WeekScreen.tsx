@@ -56,6 +56,7 @@ export function WeekScreen({ vm }: { vm: Workday }) {
         style={[css.tinted, { backgroundColor: mint, gap: 6, padding: 20 }]}
       >
         {txt("결산 " + r.count + "일 · 출근비 " + cash(r.cost), 15, 700, green)}
+        {r.count > 0 && txt("출근비를 벌기 위해 일한 시간", 14, 500)}
         {txt(r.count ? minutesText(r.time) : "첫 결산을 기다려요", 28, 800)}
         {txt(
           r.count
@@ -104,8 +105,8 @@ export function WeekScreen({ vm }: { vm: Workday }) {
           )}
       </View>
       {r.items.map((x, i) => (
-        <View key={x.name} style={[css.row, css.line]}>
-          <View style={[css.inline, { flex: 1 }]}>
+        <View key={x.name} style={[css.row, css.line, { flexWrap: "wrap" }]}>
+          <View style={[css.inline, { flexGrow: 1, flexShrink: 1, minWidth: 84 }]}>
             <View
               style={{
                 width: 10,
@@ -122,8 +123,10 @@ export function WeekScreen({ vm }: { vm: Workday }) {
             />
             {txt(x.name, 15, 700)}
           </View>
-          {txt(cash(x.cost), 14, 500, muted)}
-          {txt(minutesText(x.time), 15, 700, green)}
+          <View style={{ alignItems: "flex-end", gap: 3 }}>
+            {txt(cash(x.cost), 15, 700)}
+            {txt(minutesText(x.time), 14, 700, green)}
+          </View>
         </View>
       ))}
       {top && (

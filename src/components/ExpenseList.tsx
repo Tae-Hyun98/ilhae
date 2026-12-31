@@ -42,6 +42,7 @@ export function ExpenseList({ vm }: { vm: Workday }) {
             key={name}
             accessibilityRole="button"
             accessibilityLabel={name + " 비용 수정"}
+            accessibilityValue={{ text: cash(log.costs[i]) }}
             style={[css.row, css.line, { minHeight: 65, paddingVertical: 8 }]}
             onPress={() => cost(i)}
           >

@@ -29,7 +29,7 @@ export function MonthReport({ vm, anchor, set }: Props) {
         <View style={[css.tinted, { gap: 8 }]}>
           {txt("이달에 완료한 결산이 없어요", 19, 800)}
           {txt("근무일에 하루 결산을 저장하면 출근비와 그만큼 벌기 위해 일한 시간을 볼 수 있어요.", 15, 500, muted)}
-          {button("오늘 보기", () => jump(today))}
+          {button("오늘 보기", vm.goToday)}
         </View>
       ) : (
         <>

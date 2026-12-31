@@ -102,7 +102,7 @@ export function EditSheet({ vm }: { vm: Workday }) {
                 21,
                 800,
               )}
-              <Pressable hitSlop={12} onPress={() => panel("")}>
+              <Pressable accessibilityRole="button" accessibilityLabel="닫기" style={[css.iconButton, { marginRight: -10 }]} onPress={() => panel("")}>
                 <X color={ink} />
               </Pressable>
             </View>
@@ -154,7 +154,7 @@ export function EditSheet({ vm }: { vm: Workday }) {
                   </>
                 )}
                 <TextInput
-                  accessibilityLabel="금액 또는 일수"
+                  accessibilityLabel={modal === "days" ? "근무일 수" : "금액 (원)"}
                   placeholder={modal === "cAdd" ? "금액 (원)" : undefined}
                   keyboardType="number-pad"
                   selectTextOnFocus
@@ -198,8 +198,9 @@ export function EditSheet({ vm }: { vm: Workday }) {
             ) : modal === "reset" ? (
               <>
                 {txt(
-                  "출근 날짜와 비용, 결산 기록이 모두 삭제되며 복구할 수 없습니다.",
+                  "급여 설정, 출근 날짜, 예산, 지출과 결산 기록이 모두 삭제돼요. 백업 없이는 복구할 수 없어요.",
                 )}
+                {button("취소", () => panel(""))}
                 {button(
                   "전체 삭제",
                   () => {
@@ -216,9 +217,14 @@ export function EditSheet({ vm }: { vm: Workday }) {
                 {txt(dateLabel(day), 15, 700, green)}
                 {row("하루 예상 급여", cash(v.end + v.cost))}
                 {row("출근비", cash(v.cost))}
-                {row("퇴근 시 예상", cash(v.end))}
+                <View style={[css.tinted, { gap: 4 }]}>
+                  {txt("출근비 뺀 예상 수입", 15, 700, green)}
+                  {txt(cash(v.end), 26, 800)}
+                </View>
                 {txt(
-                  "월급·연봉은 기본 근무시간으로 환산하고 시급은 유급 시간에 곱합니다. 추가 근무도 같은 단가로 계산하고 무급 휴게는 제외합니다. 하루 출근비를 미리 빼므로 아침에는 음수가 될 수 있어요.",
+                  modal === "close"
+                    ? log.done ? "결산을 완료했어요." : "저장하면 주간·월간 리포트에 반영돼요."
+                    : "월급·연봉은 기본 근무시간으로 환산하고 시급은 유급 시간에 곱합니다. 추가 근무도 같은 단가로 계산하고 무급 휴게는 제외합니다. 하루 출근비를 미리 빼므로 아침에는 음수가 될 수 있어요.",
                   15,
                   500,
                   muted,

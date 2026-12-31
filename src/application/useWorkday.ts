@@ -121,7 +121,7 @@ export function useWorkday(start: State) {
         return true;
       }
       if (tab) {
-        go(0);
+        go(tab === 5 && !s.onboarding ? 3 : tab === 4 ? 2 : 0);
         return true;
       }
       if (preview !== null) {
@@ -131,7 +131,7 @@ export function useWorkday(start: State) {
       return false;
     });
     return () => sub.remove();
-  }, [planning, setup, calendar, tab, preview]);
+  }, [planning, setup, calendar, tab, preview, s.onboarding]);
   function cost(i: number) {
     setLabel("");
     panel(i === -1 ? "cAdd" : "c" + i, i === -1 ? "" : String(log.costs[i]));
@@ -248,6 +248,10 @@ export function useWorkday(start: State) {
     label,
     edit,
     today,
+    goToday: () => {
+      choose("");
+      navigate(0);
+    },
     navigate,
     jump,
     work,

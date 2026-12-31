@@ -24,13 +24,11 @@ export function SettingsScreen({ vm }: { vm: Workday }) {
     <View style={[css.panel, { gap: 10 }]}>
       <View style={css.row}>
         {txt("설정", 26, 800)}
-        {button("오늘로", () => vm.navigate(0))}
+        {button("오늘로", () => vm.goToday())}
       </View>
       {button("출근 날짜 설정", () => dates("edit"), true)}
 
       {row(dateLabel(day), modes[modeFor(s, day)], () => vm.plan(true))}
-      <Preferences vm={vm} />
-      <ReminderSettings vm={vm} />
       <View style={{ marginTop: 8 }}>{txt("급여 기준", 20, 800)}</View>
       {row(
         "급여 유형",
@@ -64,8 +62,9 @@ export function SettingsScreen({ vm }: { vm: Workday }) {
               {row(n, cash(s.base[i]), () => panel("b" + i, String(s.base[i])))}
             </View>
             <Pressable
+              accessibilityRole="button"
               accessibilityLabel={n + " 삭제"}
-              style={{ padding: 12 }}
+              style={{ padding: 12, minHeight: 48, justifyContent: "center" }}
               onPress={() => panel("d" + i)}
             >
               {txt("삭제", 14, 700, "#b33322")}
@@ -83,6 +82,9 @@ export function SettingsScreen({ vm }: { vm: Workday }) {
         500,
         muted,
       )}
+      <Preferences vm={vm} />
+      <ReminderSettings vm={vm} />
+      {txt("데이터 관리", 20, 800)}
       {button("백업 및 내보내기", () => vm.navigate(5), true)}
       <View style={css.tinted}>
         {row("테스트 광고", vm.testAds ? "켜짐" : "꺼짐", () =>
