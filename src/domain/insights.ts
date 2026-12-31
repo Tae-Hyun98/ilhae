@@ -4,6 +4,7 @@ import {
   baseSeconds,
   paidMinutes,
   standard,
+  key,
   local,
   offset,
   weekday,
@@ -37,9 +38,34 @@ export function buy(l: Log, name: string, amount: number, replace: boolean) {
     ? editExpense(l, i, amount)
     : addExpense(l, name, amount);
 }
+export function monthStart(date: string, delta = 0) {
+  const first = local(date);
+  first.setMonth(first.getMonth() + delta, 1);
+  return key(first);
+}
+
+export function month(s: State, date: string) {
+  const start = monthStart(date);
+  const end = monthStart(start, 1);
+  const dates: string[] = [];
+  for (let day = start; day < end; day = offset(day, 1)) dates.push(day);
+  const report = summarize(s, dates);
+  return {
+    ...report,
+    average: report.count ? Math.round(report.cost / report.count) : null,
+    items: report.items.sort((a, b) => b.cost - a.cost),
+  };
+}
+
 export function week(s: State, date: string) {
   const start = offset(date, -((local(date).getDay() + 6) % 7));
   const dates = Array.from({ length: 7 }, (_, i) => offset(start, i));
+  return summarize(s, dates);
+}
+
+function summarize(s: State, dates: string[]) {
+  const start = dates[0];
+  const days: { date: string; cost: number; time: number }[] = [];
   const map = new Map<string, { name: string; cost: number; time: number }>();
   let cost = 0,
     time = 0,
@@ -48,12 +74,14 @@ export function week(s: State, date: string) {
     worked = 0;
   for (const k of dates) {
     const l = s.logs[k];
-    if (!l?.done || !(s.schedule[k] ?? weekday(k))) continue;
+    if (!l?.done || s.leave?.[k] || !(s.schedule[k] ?? weekday(k))) continue;
     const v = calculate(l, 0);
     count++;
     net += v.end;
     cost += v.cost;
-    time += labor(l, v.cost);
+    const duration = labor(l, v.cost);
+    days.push({ date: k, cost: v.cost, time: duration });
+    time += duration;
     worked += paidMinutes(l.shift ?? standard);
     l.costs.forEach((x, i) => {
       if (!x) return;
@@ -65,6 +93,7 @@ export function week(s: State, date: string) {
     });
   }
   return {
+    days,
     dates,
     start,
     cost,

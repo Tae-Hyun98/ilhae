@@ -1,3 +1,4 @@
+import { MonthReport } from "./MonthReport";
 import { ReportBanner } from "../components/ReportBanner";
 import { useState, useMemo } from "react";
 import { View, Pressable } from "react-native";
@@ -9,6 +10,7 @@ export function WeekScreen({ vm }: { vm: Workday }) {
   const { s, cash, day, today, jump, work } = vm;
   const { css, txt, button, row, muted, mint, green } =
     themes[s.theme ?? "mint"];
+  const [monthly, select] = useState(false);
   const [anchor, set] = useState(day);
   const r = useMemo(() => week(s, anchor), [s, anchor]);
   const prev = useMemo(() => week(s, offset(anchor, -7)), [s, anchor]);
@@ -16,7 +18,29 @@ export function WeekScreen({ vm }: { vm: Workday }) {
   const diff = r.time - prev.time;
   return (
     <View style={[css.panel, { gap: 10 }]}>
-      {txt("주간 리포트", 26, 800)}
+      <View style={[css.row, { flexWrap: "wrap", gap: 6 }]}>
+        {txt(monthly ? "월간 리포트" : "주간 리포트", vm.w < 360 ? 21 : 25, 800)}
+        <View style={[css.inline, { backgroundColor: mint, borderRadius: 14, gap: 0 }]}>
+          {["주간", "월간"].map((label, i) => {
+            const active = monthly === (i === 1);
+            return (
+              <Pressable
+                key={label}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => select(i === 1)}
+                style={[css.chip, { minWidth: 54, backgroundColor: active ? green : mint }]}
+              >
+                {txt(label, 14, 700, active ? "white" : green)}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      {monthly ? (
+        <MonthReport vm={vm} anchor={anchor} set={set} />
+      ) : (
+        <>
       <View style={css.row}>
         {button("이전", () => set(offset(anchor, -7)))}
         {txt(
@@ -135,6 +159,8 @@ export function WeekScreen({ vm }: { vm: Workday }) {
       )}
       {button("날짜별 상세 보기", () => vm.navigate(4))}
       {vm.testAds && r.count > 0 && vm.w >= 320 && <ReportBanner />}
+        </>
+      )}
     </View>
   );
 }
