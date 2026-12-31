@@ -123,7 +123,7 @@ export function SetupScreen({ vm }: { vm: Workday }) {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[css.panel, { gap: 16 }]}
         >
-          {txt("일해서뭐남지", 18, 800, green)}
+          {txt("일해서뭐남지", 18, 800, "#000000")}
           {txt(
             s.onboarding ? "하루에 얼마가 남을까요?" : "급여와 근무시간",
             25,

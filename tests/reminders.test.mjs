@@ -72,7 +72,10 @@ test("28일 범위와 주말 출근, 예약 중복 없음", () => {
   assert.equal(list.length, 56);
   assert.equal(list.at(-1).day, offset(d, 27));
   assert.equal(new Set(list.map((x) => x.id)).size, 56);
-  assert.equal(planReminders(s, prefs, now).length, 40);
+  const regular = planReminders(s, prefs, now);
+  assert.equal(regular.length, 38); // 20 weekdays minus New Year's Day
+  assert.equal(regular.some(x => x.day === "2027-01-01"), false);
+  assert.equal(list.filter(x => x.day === "2027-01-01").length, 2);
 });
 test("일정 수정은 퇴근만 교체, 제3의 알림은 유지", () => {
   const ids = items(s).map((x) => x.id);

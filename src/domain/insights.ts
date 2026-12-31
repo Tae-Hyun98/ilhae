@@ -7,7 +7,7 @@ import {
   key,
   local,
   offset,
-  weekday,
+  isWorkday,
   original,
   calculate,
   addExpense,
@@ -74,7 +74,7 @@ function summarize(s: State, dates: string[]) {
     worked = 0;
   for (const k of dates) {
     const l = s.logs[k];
-    if (!l?.done || s.leave?.[k] || !(s.schedule[k] ?? weekday(k))) continue;
+    if (!l?.done || s.leave?.[k] || !isWorkday(s, k)) continue;
     const v = calculate(l, 0);
     count++;
     net += v.end;

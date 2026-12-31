@@ -1,3 +1,4 @@
+import { holiday } from "./holidays.ts";
 export const pad = (n: number) => String(n).padStart(2, "0");
 export const key = (d: Date) =>
   [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
@@ -20,6 +21,11 @@ export const dateLabel = (s: string) => {
   );
 };
 export const weekday = (s: string) => local(s).getDay() % 6 !== 0;
+export const defaultWorkday = (day: string) => weekday(day) && !holiday(day);
+export function isWorkday(s: State, day: string, schedule = s.schedule) {
+  // Preserve existing weekday snapshots created before holiday defaults.
+  return schedule[day] ?? (!s.leave?.[day] && weekday(day) && (!!s.logs[day] || !holiday(day)));
+}
 export const monthDates = (m: string) =>
   Array.from(
     { length: new Date(+m.slice(0, 4), +m.slice(5), 0).getDate() },
@@ -126,7 +132,7 @@ export function dailyPay(rate: Rate, salary: number, days: number, t: Shift) {
   );
 }
 export function modeFor(s: State, k: string): Mode {
-  if (!(s.schedule[k] ?? weekday(k))) return s.leave?.[k] ? "leave" : "off";
+  if (!isWorkday(s, k)) return s.leave?.[k] ? "leave" : "off";
   return s.logs[k]?.mode ?? (s.logs[k]?.remote ? "remote" : "office");
 }
 export function planDay(s: State, k: string, mode: Mode, extra: number): State {
@@ -196,7 +202,7 @@ export function relativeSeconds(day: string, now: Date): number {
 export function currentDay(s: State, now: Date): string {
   const today = key(now),
     prev = offset(today, -1);
-  if (!(s.schedule[prev] ?? weekday(prev))) return today;
+  if (!isWorkday(s, prev)) return today;
   const shift = logFor(s, prev).shift ?? standard;
   const time = relativeSeconds(prev, now);
   return shift.end >= 1440 &&

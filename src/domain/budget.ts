@@ -1,4 +1,4 @@
-import { calculate, logFor, weekday, type State } from "./model.ts";
+import { calculate, logFor, isWorkday, type State } from "./model.ts";
 import { month } from "./insights.ts";
 
 export function validBudget(value: number) {
@@ -20,7 +20,7 @@ export function budgetSummary(s: State, report: ReturnType<typeof month>, today:
   if (!limit) return null;
   const remaining = limit - report.cost;
   const open = report.dates.filter((d) =>
-    (s.schedule[d] ?? weekday(d)) && !s.leave?.[d] && !s.logs[d]?.done
+    isWorkday(s, d) && !s.leave?.[d] && !s.logs[d]?.done
   );
   const days = open.filter((d) => d >= today).length;
   return {
@@ -36,7 +36,7 @@ export function budgetSummary(s: State, report: ReturnType<typeof month>, today:
 // Include the selected day exactly once, as if settled at its current cost.
 export function purchaseBaseline(s: State, day: string) {
   const limit = s.budgets?.[day.slice(0, 7)];
-  if (!limit || s.leave?.[day] || !(s.schedule[day] ?? weekday(day))) return null;
+  if (!limit || s.leave?.[day] || !isWorkday(s, day)) return null;
   const report = month(s, day);
   const log = logFor(s, day);
   const cost = calculate(log, 0).cost;

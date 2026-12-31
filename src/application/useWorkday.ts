@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useWindowDimensions, BackHandler } from "react-native";
 import {
   key,
-  weekday,
+  isWorkday,
   calculate,
   logFor,
   type State,
@@ -46,7 +46,7 @@ export function useWorkday(start: State) {
     scale = w / 390;
   const today = key(now),
     day = chosen || currentDay(s, now),
-    work = (d: string) => s.schedule[d] ?? weekday(d),
+    work = (d: string) => isWorkday(s, d),
     on = work(day),
     log = logFor(s, day);
   const real = relativeSeconds(day, now);

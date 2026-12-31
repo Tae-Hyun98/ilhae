@@ -1,4 +1,4 @@
-import { type State, key, local, offset, weekday, standard } from "./model.ts";
+import { type State, key, local, offset, isWorkday, standard } from "./model.ts";
 export const minutes = [0, 10, 30] as const;
 export type Minutes = (typeof minutes)[number];
 export function validMinutes(value: unknown): Minutes {
@@ -22,7 +22,7 @@ export function planReminders(s: State, p: Preferences, now: Date): Reminder[] {
   for (let i = -2; i < 28; i++) {
     const day = offset(today, i);
     if (
-      !(s.schedule[day] ?? weekday(day)) ||
+      !isWorkday(s, day) ||
       s.leave?.[day] ||
       s.logs[day]?.done
     )

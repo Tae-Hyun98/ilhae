@@ -24,14 +24,14 @@ export function IncomeHeader({ vm }: { vm: Workday }) {
       }}
     >
       <View style={css.row}>
-        {txt("일해서뭐남지", 22, 800, green)}
+        {txt("일해서뭐남지", 22, 800, "#000000")}
         <Pressable
           style={[css.iconButton, { marginRight: -10 }]}
           accessibilityRole="button"
           accessibilityLabel="설정"
           onPress={() => vm.navigate(3)}
         >
-          <Settings color={green} size={23} />
+          <Settings color="#000000" size={23} />
         </Pressable>
       </View>
       <View style={css.row}>

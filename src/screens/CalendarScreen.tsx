@@ -1,6 +1,7 @@
 import { View, Pressable } from "react-native";
 import { ChevronRight, ChevronLeft } from "lucide-react-native";
-import { key, local, dateLabel, weekday, monthDates } from "../domain/model";
+import { key, local, dateLabel, isWorkday, defaultWorkday, monthDates } from "../domain/model";
+import { holiday } from "../domain/holidays";
 import { themes } from "../ui/shared";
 import { type Workday } from "../application/useWorkday";
 export function CalendarScreen({ vm }: { vm: Workday }) {
@@ -22,7 +23,7 @@ export function CalendarScreen({ vm }: { vm: Workday }) {
     jump,
   } = vm;
   const days = monthDates(month),
-    isWork = (k: string) => draft[k] ?? weekday(k),
+    isWork = (k: string) => isWorkday(s, k, draft),
     editMode = calendar === "edit";
   function move(n: number) {
     const d = local(days[0]);
@@ -39,7 +40,7 @@ export function CalendarScreen({ vm }: { vm: Workday }) {
       </View>
       {txt(
         editMode
-          ? "점이 있는 날은 출근일이에요. 날짜를 눌러 출근과 휴무를 바꿔 보세요."
+          ? "점은 출근일이에요. 공휴일에 일하면 해당 날짜를 눌러 출근일로 바꾸세요."
           : "점은 출근일을 뜻해요. 확인할 날짜를 누르세요.",
         14,
         500,
@@ -77,7 +78,7 @@ export function CalendarScreen({ vm }: { vm: Workday }) {
                 accessibilityRole={editMode ? "checkbox" : "button"}
                 accessibilityState={editMode ? { checked: isWork(d) } : { selected: d === day }}
                 accessibilityLabel={
-                  dateLabel(d) + (isWork(d) ? " 출근" : " 휴무")
+                  dateLabel(d) + (holiday(d) ? " " + holiday(d) : "") + (isWork(d) ? " 출근" : " 휴무")
                 }
                 onPress={() =>
                   editMode ? setDraft({ ...draft, [d]: !isWork(d) }) : jump(d)
@@ -94,7 +95,7 @@ export function CalendarScreen({ vm }: { vm: Workday }) {
                   backgroundColor: isWork(d) ? mint : "#f4f6f5",
                 }}
               >
-                {txt(Number(d.slice(-2)), 16, 700, isWork(d) ? green : muted)}
+                {txt(Number(d.slice(-2)), 16, 700, holiday(d) ? "#a33124" : isWork(d) ? green : muted)}
                 <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: isWork(d) ? green : "transparent" }} />
               </Pressable>
             ) : null}
@@ -111,6 +112,17 @@ export function CalendarScreen({ vm }: { vm: Workday }) {
         700,
         green,
       )}
+      {days.some(holiday) && (
+        <View style={[css.tinted, { gap: 6 }]}>
+          {txt("공휴일", 15, 800, "#a33124")}
+          {days.filter(holiday).map((d) => (
+            <View key={d} style={[css.row, { gap: 8 }]}>
+              {txt(Number(d.slice(-2)) + "일 · " + holiday(d), 14, 500)}
+              {txt(isWork(d) ? "출근" : "휴무", 14, 700, isWork(d) ? green : muted)}
+            </View>
+          ))}
+        </View>
+      )}
       {editMode ? (
         <>
           <View style={css.row}>
@@ -119,7 +131,7 @@ export function CalendarScreen({ vm }: { vm: Workday }) {
                 setDraft({
                   ...draft,
                   ...Object.fromEntries(
-                    days.map((d) => [d, i === 0 ? weekday(d) : i === 1]),
+                    days.map((d) => [d, i === 0 ? defaultWorkday(d) : i === 1]),
                   ),
                 }),
               ),

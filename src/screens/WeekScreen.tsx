@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { MonthReport } from "./MonthReport";
 import { ReportBanner } from "../components/ReportBanner";
 import { useState, useMemo } from "react";
@@ -42,7 +43,14 @@ export function WeekScreen({ vm }: { vm: Workday }) {
       ) : (
         <>
       <View style={css.row}>
-        {button("이전", () => set(offset(anchor, -7)))}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="이전 주"
+          onPress={() => set(offset(anchor, -7))}
+          style={({ pressed }) => [css.iconButton, { borderRadius: 16, backgroundColor: mint, opacity: pressed ? 0.6 : 1 }]}
+        >
+          <ChevronLeft size={24} color={green} />
+        </Pressable>
         {txt(
           r.start.slice(5).replace("-", "/") +
             " – " +
@@ -50,7 +58,14 @@ export function WeekScreen({ vm }: { vm: Workday }) {
           16,
           700,
         )}
-        {button("다음", () => set(offset(anchor, 7)))}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="다음 주"
+          onPress={() => set(offset(anchor, 7))}
+          style={({ pressed }) => [css.iconButton, { borderRadius: 16, backgroundColor: mint, opacity: pressed ? 0.6 : 1 }]}
+        >
+          <ChevronRight size={24} color={green} />
+        </Pressable>
       </View>
       <View
         style={[css.tinted, { backgroundColor: mint, gap: 6, padding: 20 }]}
