@@ -1,6 +1,16 @@
 import { type State, key, local, offset, weekday, standard } from "./model.ts";
-export type Preferences = { start: boolean; end: boolean };
-export type Kind = keyof Preferences;
+export const minutes = [0, 10, 30] as const;
+export type Minutes = (typeof minutes)[number];
+export function validMinutes(value: unknown): Minutes {
+  return minutes.find((m) => m === value) ?? 0;
+}
+export type Preferences = {
+  start: boolean;
+  end: boolean;
+  before?: Minutes;
+  after?: Minutes;
+};
+export type Kind = "start" | "end";
 export type Reminder = { id: string; day: string; kind: Kind; at: number };
 export const prefix = "workleft.shift.v1.";
 export const disabled: Preferences = { start: false, end: false };
@@ -8,8 +18,8 @@ export function planReminders(s: State, p: Preferences, now: Date): Reminder[] {
   const items: Reminder[] = [];
   if (s.onboarding || (!p.start && !p.end)) return items;
   const today = key(now);
-  // Include an overnight shift that started yesterday.
-  for (let i = -1; i < 28; i++) {
+  // A delayed overnight reminder can cross a second midnight.
+  for (let i = -2; i < 28; i++) {
     const day = offset(today, i);
     if (
       !(s.schedule[day] ?? weekday(day)) ||
@@ -22,7 +32,8 @@ export function planReminders(s: State, p: Preferences, now: Date): Reminder[] {
       if (!p[kind]) continue;
       const time = local(day);
       time.setHours(0, t[kind], 0, 0);
-      const at = time.getTime();
+      const delta = kind === "start" ? -(p.before ?? 0) : (p.after ?? 0);
+      const at = time.getTime() + delta * 60_000;
       if (at > now.getTime())
         items.push({ day, kind, at, id: prefix + day + "." + kind + "." + at });
     }

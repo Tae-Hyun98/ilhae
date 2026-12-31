@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { AppState } from "react-native";
 import { key, type State } from "../domain/model";
-import { disabled, planReminders, type Kind } from "../domain/reminders";
+import { disabled, planReminders, type Kind, type Minutes } from "../domain/reminders";
 import {
   available,
   permitted,
@@ -77,5 +77,16 @@ export function useReminders(
       wait(false);
     }
   }
-  return { available, prefs, status, busy, toggle, retry };
+  function adjust(kind: Kind, value: Minutes) {
+    if (!available || busy || !prefs[kind]) return;
+    const field = kind === "start" ? "before" : "after";
+    const next = { ...prefs, [field]: value };
+    try {
+      writePrefs(next);
+      set(next);
+    } catch {
+      report("error");
+    }
+  }
+  return { available, prefs, status, busy, toggle, retry, adjust };
 }

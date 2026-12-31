@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import * as N from "expo-notifications";
 import { Storage } from "expo-sqlite/kv-store";
 import {
+  validMinutes,
   changes,
   clicked,
   disabled,
@@ -16,7 +17,12 @@ const storageKey = "workleft.notifications.v1";
 export function readPrefs(): Preferences {
   try {
     const p = JSON.parse(Storage.getItemSync(storageKey) ?? "{}");
-    return { start: p.start === true, end: p.end === true };
+    return {
+      start: p.start === true,
+      end: p.end === true,
+      before: validMinutes(p.before),
+      after: validMinutes(p.after),
+    };
   } catch {
     return disabled;
   }
@@ -78,9 +84,9 @@ export function refresh(plan: Reminder[], enabled: boolean) {
       await N.scheduleNotificationAsync({
         identifier: item.id,
         content: {
-          title: start ? "출근 시간이에요" : "오늘도 고생하셨어요",
+          title: start ? "출근 일정을 확인하세요" : "오늘도 고생하셨어요",
           body: start
-            ? "오늘의 근무 일정과 출근비를 확인해 보세요."
+            ? "근무 시작 전에 일정과 출근비를 확인해 보세요."
             : "출근비를 확인하고 하루 결산을 마무리해 보세요.",
           sound: "default",
         },

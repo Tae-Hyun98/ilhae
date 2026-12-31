@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, planDay, offset } from "../src/domain/model.ts";
 import {
+  validMinutes,
   planReminders,
   changes,
   clicked,
@@ -83,4 +84,28 @@ test("일정 수정은 퇴근만 교체, 제3의 알림은 유지", () => {
     add: [updated[1]],
   });
   assert.deepEqual(changes(ids, []).remove, ids.slice(0, 2));
+});
+
+test("출근 전과 퇴근 후 시각을 각각 적용하고 지난 예약은 제외", () => {
+  const p = { ...prefs, before: 30, after: 10 };
+  const [a,b] = items(s,p);
+  assert.equal(a.at, +new Date(2026,11,31,8,30));
+  assert.equal(b.at, +new Date(2026,11,31,18,10));
+  assert.deepEqual(items(s,p,new Date(a.at)), [b]);
+  assert.deepEqual(changes([a.id,b.id],items(s,{...p,after:30})).remove,[b.id]);
+});
+test("전날 밤 출근 알림도 다음 날 근무로 연결", () => {
+  const state = {...s,shift:{start:10,end:490,pause:null}};
+  const [a] = items(state,{...prefs,before:30},new Date(2026,11,30,23));
+  assert.equal(a.at,+new Date(2026,11,30,23,40));
+  assert.deepEqual(clicked(a.id),{day:d,kind:"start"});
+});
+test("야간 결산이 두 번째 자정을 지나도 출근일 유지", () => {
+  const state = {...s,shift:{start:1435,end:2860,pause:null}};
+  const [b] = items(state,{...prefs,after:30},new Date(2027,0,2));
+  assert.equal(b.at,+new Date(2027,0,2,0,10));
+  assert.deepEqual(clicked(b.id),{day:d,kind:"end"});
+});
+test("이전 버전 및 잘못된 알림 간격은 정시로 복구", () => {
+  assert.deepEqual([undefined,null,"30",-10,5,0,10,30].map(validMinutes),[0,0,0,0,0,0,10,30]);
 });

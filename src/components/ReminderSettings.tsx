@@ -1,6 +1,6 @@
-import { View, Switch, Linking } from "react-native";
+import { View, Pressable, Switch, Linking } from "react-native";
 import { themes } from "../ui/shared";
-import { planReminders, type Kind } from "../domain/reminders";
+import { planReminders, minutes, type Kind } from "../domain/reminders";
 import type { Workday } from "../application/useWorkday";
 export function ReminderSettings({ vm }: { vm: Workday }) {
   const { css, txt, green, muted, button } = themes[vm.s.theme ?? "mint"];
@@ -18,13 +18,16 @@ export function ReminderSettings({ vm }: { vm: Workday }) {
           hour12: false,
         })
       : "예정된 근무 없음";
+    const start = k === "start";
+    const current = (start ? prefs.before : prefs.after) ?? 0;
     return (
+      <>
       <View style={[css.row, { gap: 12, minHeight: 56 }]}>
         <View style={{ flex: 1, gap: 4 }}>
           {txt(title, 16, 700)}
           {txt(
             prefs[k] && !status
-              ? label
+              ? (date ? "다음 알림 · " + label : label)
               : k === "start"
                 ? "출근 시각에 일정 확인"
                 : "퇴근 시각에 미결산 알림",
@@ -41,6 +44,29 @@ export function ReminderSettings({ vm }: { vm: Workday }) {
           trackColor={{ true: green }}
         />
       </View>
+      {available && prefs[k] && (
+        <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+          {minutes.map((value) => {
+            const selected = value === current;
+            const text = value ? value + (start ? "분 전" : "분 후") : "정시";
+            return (
+              <Pressable
+                key={value}
+                accessibilityRole="radio"
+                accessibilityLabel={title + " " + text}
+                accessibilityState={{ checked: selected }}
+                disabled={busy}
+                onPress={() => vm.reminders.adjust(k, value)}
+                style={[css.chip, { flexGrow: 1, paddingHorizontal: 6,
+                  borderWidth: 1, borderColor: selected ? green : "transparent" }]}
+              >
+                {txt((selected ? "✓ " : "") + text, 14, 700)}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      </>
     );
   }
   return (
