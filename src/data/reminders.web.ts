@@ -9,7 +9,7 @@ export const hasPrefs = () => false;
 export function clearPrefs() {}
 export const readPrefs = () => disabled;
 export function writePrefs(_p: Preferences) {}
-export async function initialPermission() { return false; }
+export async function initialPermission() { return "blocked" as const; }
 export async function permitted(_ask: boolean) {
   return false;
 }

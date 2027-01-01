@@ -57,33 +57,42 @@ async function ensureChannel() {
     });
 }
 const promptKey = "workleft.notifications.prompt.v1";
-let initialRequest: Promise<boolean> | undefined;
+type Access = "allowed" | "requestable" | "blocked" | "channel";
+let initialRequest: Promise<Access> | undefined;
 
 // A foreground transition from the OS dialog must not start another prompt.
 export function initialPermission() {
   if (!initialRequest) {
-    initialRequest = permitted("initial").finally(() => { initialRequest = undefined; });
+    initialRequest = access("initial").finally(() => { initialRequest = undefined; });
   }
   return initialRequest;
 }
-export async function permitted(ask: boolean | "initial") {
+export async function permitted(ask: boolean) {
+  return (await access(ask)) === "allowed";
+}
+async function access(ask: boolean | "initial"): Promise<Access> {
   await ensureChannel();
   let p = await N.getPermissionsAsync();
   const provisional = p.ios?.status === N.IosAuthorizationStatus.PROVISIONAL;
-  const first = ask === "initial" && p.status === "undetermined" &&
+  // Android 13+ may report denied before the first OS prompt.
+  const first = ask === "initial" && !p.granted && p.canAskAgain &&
+    (p.status === "undetermined" || (Platform.OS === "android" && Number(Platform.Version) >= 33)) &&
     Storage.getItemSync(promptKey) !== "1";
   if ((ask === true || first) && !p.granted && !provisional && p.canAskAgain) {
     p = await N.requestPermissionsAsync({
+      android: {},
       ios: { allowAlert: true, allowSound: true, allowBadge: false },
     });
     // Dismissing the Android dialog can leave status undetermined.
     Storage.setItemSync(promptKey, "1");
   }
+  if (!p.granted && p.ios?.status !== N.IosAuthorizationStatus.PROVISIONAL)
+    return p.canAskAgain ? "requestable" : "blocked";
   if (Platform.OS === "android" && Number(Platform.Version) >= 26) {
     const channel = await N.getNotificationChannelAsync(channelId);
-    if (channel?.importance === N.AndroidImportance.NONE) return false;
+    if (channel?.importance === N.AndroidImportance.NONE) return "channel";
   }
-  return p.granted || p.ios?.status === N.IosAuthorizationStatus.PROVISIONAL;
+  return "allowed";
 }
 function messageSeed() {
   const key = "workleft.reminderCopy.seed";

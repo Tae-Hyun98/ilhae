@@ -3,11 +3,19 @@ import { ReminderSettings } from "../components/ReminderSettings";
 import { Preferences } from "../components/Preferences";
 import { rates, modeFor, modes } from "../domain/model";
 import { standard, clock } from "../domain/model";
-import { View, Pressable } from "react-native";
+import { Linking, View, Pressable } from "react-native";
 import { dateLabel } from "../domain/model";
 import { themes } from "../ui/shared";
 import { type Workday } from "../application/useWorkday";
 export function SettingsScreen({ vm }: { vm: Workday }) {
+  function openHelp(page: "privacy" | "support") {
+    const url = page === "privacy"
+      ? "https://tae-hyun98.github.io/ilhae/privacy.html"
+      : "https://tae-hyun98.github.io/ilhae/support.html";
+    void Linking.openURL(url).catch(() =>
+      vm.notify("브라우저를 열 수 없어요. 기본 브라우저 설정을 확인해 주세요.", "error"),
+    );
+  }
   const { css, muted, txt, button, row, tint, mint } =
     themes[vm.s.theme ?? "mint"] ?? themes.mint;
   const {
@@ -88,6 +96,11 @@ export function SettingsScreen({ vm }: { vm: Workday }) {
       {txt("데이터 관리", 20, 800)}
       {button("백업 및 내보내기", () => vm.navigate(5), true)}
       <PrivacyGuide theme={s.theme} />
+      {txt("도움말 및 지원", 20, 800)}
+      <View style={css.tinted}>
+        {row("개인정보처리방침", "웹에서 보기 ↗", () => openHelp("privacy"))}
+        {row("고객지원", "웹에서 보기 ↗", () => openHelp("support"))}
+      </View>
       {vm.reportAds.available && <View style={css.tinted}>
         {row("리포트 광고로 응원하기", vm.reportAds.busy ? "확인 중" :
           vm.reportAds.enabled ? "켜짐" : "꺼짐", () => void vm.reportAds.choose())}

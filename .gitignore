@@ -24,3 +24,5 @@ intro.png
 *.log
 .DS_Store
 coverage/
+
+/release/operator.local.json

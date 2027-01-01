@@ -21,7 +21,7 @@ export function useReminders(
   const [prefs, set] = useState(readPrefs);
   const [status, report] = useState("");
   const [busy, wait] = useState(false);
-  const [permission, setPermission] = useState<"checking" | "allowed" | "blocked" | "error">("checking");
+  const [permission, setPermission] = useState<"checking" | "allowed" | "requestable" | "channel" | "blocked" | "error">("checking");
   const [revision, bump] = useState(0);
   const retry = () => bump((n) => n + 1);
   const ref = useRef(open);
@@ -69,10 +69,10 @@ export function useReminders(
     let active = true;
     setPermission("checking");
     initialPermission().then(
-      (ok) => {
+      (access) => {
         if (!active) return;
-        setPermission(ok ? "allowed" : "blocked");
-        if (!ok) return;
+        setPermission(access);
+        if (access !== "allowed") return;
         try {
           if (!hasPrefs()) {
             writePrefs(initialAlerts);
@@ -87,6 +87,21 @@ export function useReminders(
     );
     return () => { active = false; };
   }, [s.onboarding, revision, busy]);
+  async function requestPermission() {
+    if (!available || busy || locked.current || permission !== "requestable") return;
+    locked.current = true;
+    wait(true);
+    try {
+      await permitted(true);
+    } catch {
+      report("error");
+    } finally {
+      locked.current = false;
+      wait(false);
+      // Recheck even when Android did not send an AppState event.
+      retry();
+    }
+  }
   async function toggle(kind: Kind) {
     if (!available || busy || locked.current || permission === "checking") return;
     locked.current = true;
@@ -121,8 +136,8 @@ export function useReminders(
       report("error");
     }
   }
-  const message = available && permission === "blocked" ? "blocked"
+  const message = available && (permission === "blocked" || permission === "requestable" || permission === "channel") ? "blocked"
     : available && permission === "error" ? "error" : status;
   return { available, prefs, permission, status: message,
-    busy: busy || (available && permission === "checking"), toggle, retry, adjust };
+    busy: busy || (available && permission === "checking"), toggle, retry, adjust, requestPermission };
 }
