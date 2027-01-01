@@ -2,11 +2,11 @@
   "expo": {
     "name": "일해서뭐남지",
     "slug": "workleft",
-    "version": "0.21.0",
+    "version": "0.22.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
-      "versionCode": 22,
+      "versionCode": 23,
       "package": "com.workleft.mintday",
       "allowBackup": false,
       "blockedPermissions": [
@@ -26,9 +26,10 @@
     },
     "ios": {
       "bundleIdentifier": "com.workleft.mintday",
-      "buildNumber": "22"
+      "buildNumber": "23"
     },
     "plugins": [
+      "./plugins/withAndroidRelease",
       "expo-sqlite",
       "expo-font",
       [
