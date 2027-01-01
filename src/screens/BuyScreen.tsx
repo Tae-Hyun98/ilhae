@@ -4,7 +4,7 @@ import { View, TextInput } from "react-native";
 import type { Workday } from "../application/useWorkday";
 import { themes } from "../ui/shared";
 import { groupAmount, parseAmount } from "../domain/amount";
-import { buy, labor, minutesText } from "../domain/insights";
+import { buy, labor, minutesText, recentAmounts } from "../domain/insights";
 import { original, dateLabel, calculate } from "../domain/model";
 export function BuyScreen({ vm }: { vm: Workday }) {
   const { s, day, log, on, cash, v, navigate } = vm;
@@ -33,14 +33,7 @@ export function BuyScreen({ vm }: { vm: Workday }) {
   const balance = (value: number) => value === 0
     ? "예산 소진"
     : cash(Math.abs(value)) + (value < 0 ? " 초과" : " 남음");
-  const recent = [
-    ...new Set(
-      Object.keys(s.logs)
-        .sort()
-        .reverse()
-        .flatMap((k) => s.logs[k].costs.filter((x) => x > 0)),
-    ),
-  ].slice(0, 3);
+  const recent = useMemo(() => recentAmounts(s.logs), [s.logs]);
   function choose(x: string) {
     setName(x);
     setReplace(false);

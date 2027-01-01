@@ -94,6 +94,11 @@ function validCosts(costs: number[], labels: string[]) {
   );
 }
 export function validate(s: State) {
+  validateChanges(s);
+}
+
+// Only committed immutable snapshots can supply unchanged references.
+function validateChanges(s: State, prev?: State) {
   validPay(s);
   if (s.budgets !== undefined) {
     check(s.budgets && typeof s.budgets === "object" && !Array.isArray(s.budgets));
@@ -106,19 +111,23 @@ export function validate(s: State) {
   check(s.theme === undefined || ["mint", "blue", "plum"].includes(s.theme));
   check(s.onboarding === undefined || typeof s.onboarding === "boolean");
   for (const table of [
-    s.schedule,
-    s.logs,
-    s.leave === undefined ? {} : s.leave,
+    s.schedule === prev?.schedule && prev ? undefined : s.schedule,
+    s.leave === prev?.leave ? undefined : s.leave,
   ]) {
+    if (table === undefined) continue;
     check(table && typeof table === "object" && !Array.isArray(table));
-    Object.keys(table).forEach(validDay);
+    for (const k of Object.keys(table)) {
+      validDay(k);
+      check(typeof table[k] === "boolean");
+    }
   }
-  for (const value of [
-    ...Object.values(s.schedule),
-    ...Object.values(s.leave ?? {}),
-  ])
-    check(typeof value === "boolean");
-  for (const l of Object.values(s.logs)) {
+  check(s.schedule !== undefined);
+  check(s.logs && typeof s.logs === "object" && !Array.isArray(s.logs));
+  if (s.logs === prev?.logs) return;
+  for (const k of Object.keys(s.logs)) {
+    const l = s.logs[k];
+    if (prev && l && l === prev.logs[k] && Object.hasOwn(prev.logs, k)) continue;
+    validDay(k);
     validPay(l);
     validCosts(l.costs, l.labels ?? original);
     check(
@@ -150,7 +159,7 @@ function settings(s: State) {
   ];
 }
 function saveChanges(db: Database, s: State, prev?: State) {
-  validate(s);
+  validateChanges(s, prev);
   if (s.budgets !== prev?.budgets) {
     const periods = new Set([...Object.keys(s.budgets ?? {}), ...Object.keys(prev?.budgets ?? {})]);
     for (const period of periods) {
@@ -177,7 +186,7 @@ function saveChanges(db: Database, s: State, prev?: State) {
       ),
     );
   }
-  const dates = new Set(
+  const dates = s.schedule === prev?.schedule && s.leave === prev?.leave ? [] : new Set(
     [s.schedule, s.leave, prev?.schedule, prev?.leave].flatMap((t) =>
       Object.keys(t ?? {}),
     ),
@@ -196,9 +205,11 @@ function saveChanges(db: Database, s: State, prev?: State) {
         bit(l),
       );
   }
+  if (s.logs === prev?.logs) return;
   for (const k of Object.keys(prev?.logs ?? {}))
     if (!s.logs[k]) db.runSync("DELETE FROM daily_settlements WHERE day=?", k);
-  for (const [k, l] of Object.entries(s.logs)) {
+  for (const k of Object.keys(s.logs)) {
+    const l = s.logs[k];
     if (l === prev?.logs[k]) continue;
     db.runSync(
       "INSERT OR REPLACE INTO daily_settlements(day,salary,days,rate,shift,regular,mode,extra,remote,transport,done,slots) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -418,6 +429,7 @@ export function openStore(db: Database) {
       transaction(db, () => {
         // Other connections may have committed after this screen loaded.
         if (openedVersion !== dataVersion()) throw new StorageConflict();
+        if (verifyRestore) validate(next);
         saveChanges(db, next, current);
         if (verifyRestore || next === initial) check(snapshot(next) === snapshot(read(db)));
         // Only the app's confirmed full reset passes the initial singleton.

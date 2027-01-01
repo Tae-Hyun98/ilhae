@@ -104,3 +104,15 @@ function summarize(s: State, dates: string[]) {
     items: [...map.values()].sort((a, b) => b.time - a.time),
   };
 }
+
+export function recentAmounts(logs: State["logs"]) {
+  const amounts = new Set<number>();
+  const days = Object.keys(logs).sort();
+  for (let i = days.length - 1; i >= 0; i--) {
+    for (const amount of logs[days[i]].costs) {
+      if (amount > 0) amounts.add(amount);
+      if (amounts.size === 3) return [...amounts];
+    }
+  }
+  return [...amounts];
+}

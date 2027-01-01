@@ -10,7 +10,7 @@ import {
   addExpense,
   calculate,
 } from "../src/domain/model.ts";
-import { week } from "../src/domain/insights.ts";
+import { week, recentAmounts } from "../src/domain/insights.ts";
 import { openStore } from "../src/data/sqliteStore.ts";
 
 const day = "2026-12-31",
@@ -247,4 +247,33 @@ test("v1 예산 테이블 이전 실패 시 롤백 후 재시도 및 초기화",
   store.save({ ...before, budgets });
   store.save(initial);
   assert.equal(one("SELECT count(*) n FROM monthly_budgets").n, 0);
+});
+
+test("recent amounts preserve newest day and item order, skipping duplicates", () => {
+  assert.deepEqual(recentAmounts({}), []);
+  assert.deepEqual(recentAmounts({
+    [day]: { costs: [0, 100, 200, 300] },
+    [next]: { costs: [400, 0, 100, 400] },
+  }), [400, 100, 200]);
+});
+
+test("incremental saves reject invalid changes and persist deletions", t => {
+  const { db } = setup(t);
+  const store = openStore(db);
+  const s = fixture();
+  store.save(s);
+  store.save({...s, theme:"blue"});
+  const current = store.load();
+  for (const patch of [
+    {schedule: {...s.schedule, [day]: 1}},
+    {leave: {"2026-02-30": true}},
+    {logs: {...s.logs, [day]: {...s.logs[day], done: 1}}},
+    {logs: {...s.logs, "2026-02-30": s.logs[day]}},
+  ]) {
+    assert.throws(() => store.save({...current, ...patch}));
+    assert.equal(store.load(), current);
+  }
+  assert.deepEqual(openStore(db).load().logs[day], s.logs[day]);
+  store.save({...current, logs:{}});
+  assert.deepEqual(openStore(db).load().logs, {});
 });
