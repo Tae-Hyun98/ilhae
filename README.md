@@ -2,17 +2,23 @@
 
 **커피 한 잔을 사려면 몇 분을 일해야 할까요?** 급여를 기준으로 물건값을 근무시간으로 바꿔 보고, 출근비를 뺀 하루 수입과 한 주의 지출을 확인하는 React Native · Expo 앱입니다. 계정 없이 기기에서 계산하고 기록합니다.
 
-## Android 체험판 v0.27.0
+## Android 체험판 v0.28.0
 
-[앱 소개](https://tae-hyun98.github.io/ilhae/) · [설치 방법](https://tae-hyun98.github.io/ilhae/download.html) · [APK 직접 다운로드](https://tae-hyun98.github.io/ilhae/WorkLeft-0.27-arm64.apk) · [개인정보처리방침](https://tae-hyun98.github.io/ilhae/privacy.html) · [고객지원](https://tae-hyun98.github.io/ilhae/support.html)
+[앱 소개](https://tae-hyun98.github.io/ilhae/) · [설치 방법](https://tae-hyun98.github.io/ilhae/download.html) · [APK 직접 다운로드](https://tae-hyun98.github.io/ilhae/WorkLeft-0.28-arm64.apk) · [개인정보처리방침](https://tae-hyun98.github.io/ilhae/privacy.html) · [고객지원](https://tae-hyun98.github.io/ilhae/support.html)
 
 <a href="https://tae-hyun98.github.io/ilhae/download.html"><img src="https://tae-hyun98.github.io/ilhae/qr.png" width="160" height="160" alt="Android 다운로드 페이지를 여는 QR 코드"></a>
 
-휴대폰 카메라로 QR을 스캔하면 다운로드 페이지가 열립니다. Android 7.0 이상 ARM64 기기용 테스트 서명 APK(28.8 MB)입니다. Expo Go 없이 설치할 수 있습니다. 기존 사용자는 설정 → 백업 및 내보내기에서 JSON 백업을 먼저 보관하세요. v0.24와 서명이 같아 기존 앱 위에 업데이트할 수 있습니다.
+휴대폰 카메라로 QR을 스캔하면 다운로드 페이지가 열립니다. Android 7.0 이상 ARM64 기기용 테스트 서명 APK(28.8 MB)입니다. Expo Go 없이 설치할 수 있습니다. 기존 사용자는 설정 → 백업 및 내보내기에서 JSON 백업을 먼저 보관하세요. v0.27과 서명이 같아 기존 앱 위에 업데이트할 수 있습니다.
 
-- 패키지 ID는 `com.workleft.mintday`이며 Android 버전 코드와 iOS 빌드 번호는 27입니다.
-- SHA-256은 `2750780F506260F8E0ECECD2794CF551C81F38C9C89B1DB3501316C12DB71A9C`입니다.
+- 패키지 ID는 `com.workleft.mintday`이며 Android 버전 코드와 iOS 빌드 번호는 28입니다.
+- SHA-256은 `7A96D8E23D41BCE09E66A462CF3DB27302FC5059604EDA62E861099976E2AF08`입니다.
 - Android 실기기 설치와 알림 수신, iOS 빌드와 동작은 미검증입니다. 스토어 제출 전 [출시 점검표](release/release-checklist.md)를 확인하세요.
+
+## v0.28 · 앱 시작 화면
+
+앱을 새로 실행하면 초록색 배경에 영수증과 시계 로고, 앱 이름, **“오늘 번 돈, 내 시간으로 보면?”** 문구가 나타납니다. 글꼴과 로고가 준비되면 약 1초 뒤 첫 설정 화면이나 홈으로 전환됩니다. 동작 줄이기가 켜져 있으면 페이드 효과를 생략합니다.
+
+백그라운드에서 돌아오거나 오류 복구를 재시도할 때는 시작 화면이 반복되지 않습니다. 저장소 또는 글꼴을 불러오지 못하면 복구 화면을 표시합니다.
 
 ## v0.27 · 설정에서 도움말과 지원 열기
 
@@ -297,6 +303,7 @@ Expo Go에서 개발 서버의 QR 코드를 스캔하거나 아래 명령을 사
 
 | 버전 | 변경 내용 |
 | --- | --- |
+| v0.28 | 앱 실행 시 로고와 슬로건 표시, 동작 줄이기 설정 반영 |
 | v0.27 | 설정에서 개인정보처리방침·고객지원 연결, Android 알림 권한 처리 개선 |
 | v0.26 | GitHub Pages 홈페이지와 설치 QR, 공개 방침 및 고객지원 |
 | v0.25 | 로컬 출시 설정 점검과 문서 미리보기 |
