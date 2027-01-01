@@ -59,8 +59,10 @@ export function useReminders(
       live = false;
     };
   }, [s, prefs, today, revision]);
+  const locked = useRef(false);
   async function toggle(kind: Kind) {
-    if (!available || busy) return;
+    if (!available || busy || locked.current) return;
+    locked.current = true;
     wait(true);
     try {
       if (!prefs[kind] && !(await permitted(true))) {
@@ -74,11 +76,12 @@ export function useReminders(
     } catch {
       report("error");
     } finally {
+      locked.current = false;
       wait(false);
     }
   }
   function adjust(kind: Kind, value: Minutes) {
-    if (!available || busy || !prefs[kind]) return;
+    if (!available || busy || locked.current || !prefs[kind]) return;
     const field = kind === "start" ? "before" : "after";
     const next = { ...prefs, [field]: value };
     try {

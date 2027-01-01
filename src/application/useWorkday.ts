@@ -1,3 +1,5 @@
+import { useFeedback } from "./useFeedback";
+import { createWriteGate } from "../domain/interaction";
 import { useReminders } from "./useReminders";
 import { groupAmount } from "../domain/amount";
 import { currentDay, relativeSeconds, standard } from "../domain/model";
@@ -60,20 +62,29 @@ export function useWorkday(start: State) {
   const min = Math.max(lo, Math.min(hi, Math.floor(sec / 60))),
     pct = (min - lo) / (hi - lo);
   const cash = (n: number) => groupAmount(String(n)) + "원";
-  const commit = (next: State) => {
+  const { notice, notify, back, clear } = useFeedback();
+  const [writes] = useState(createWriteGate);
+  const version = writes.version();
+  const commit = (next: State, message = "설정을 저장했어요", restore = false) => {
     try {
-      save(next);
+      if (!writes.run(version, () => save(next, restore))) return false;
       set(next);
       warn("");
+      notify(message);
       return true;
     } catch (error) {
       warn(saveMessage(error));
+      notify("저장하지 못했어요", "error");
       return false;
     }
   };
   const update = (patch: Partial<Log>) =>
-    commit({ ...s, logs: { ...s.logs, [day]: { ...log, ...patch } } });
+    commit(
+      { ...s, logs: { ...s.logs, [day]: { ...log, ...patch } } },
+      patch.done ? "하루 결산을 저장했어요" : modal === "cAdd" ? "비용을 추가했어요" : "비용을 수정했어요",
+    );
   function panel(id: string, x = "") {
+    if (id) clear();
     warn("");
     edit(x);
     open(id);
@@ -110,7 +121,14 @@ export function useWorkday(start: State) {
     setDraft(s.schedule);
   }
   useEffect(() => {
+    if (planning || setup || calendar || tab || modal || preview !== null || chosen) {
+      if (notice?.kind === "exit") clear();
+    }
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (modal) {
+        panel("");
+        return true;
+      }
       if (planning) {
         plan(false);
         return true;
@@ -131,10 +149,14 @@ export function useWorkday(start: State) {
         seek(null);
         return true;
       }
-      return false;
+      if (chosen) {
+        choose("");
+        return true;
+      }
+      return back();
     });
     return () => sub.remove();
-  }, [planning, setup, calendar, tab, preview, s.onboarding]);
+  }, [planning, setup, calendar, tab, preview, s.onboarding, modal, chosen, back, clear, notice?.kind]);
   function cost(i: number) {
     setLabel("");
     panel(i === -1 ? "cAdd" : "c" + i, i === -1 ? "" : String(log.costs[i]));
@@ -157,7 +179,7 @@ export function useWorkday(start: State) {
     if (x > 999999) return warn("999,999원 이하로 입력해 주세요.");
     if (modal === "newBase") {
       try {
-        if (commit(changeBase(s, label, x))) panel("");
+        if (commit(changeBase(s, label, x), "기본 출근비를 추가했어요")) panel("");
       } catch (e) {
         warn((e as Error).message);
       }
@@ -166,7 +188,7 @@ export function useWorkday(start: State) {
     if (modal.startsWith("b")) {
       let base = s.base.slice();
       base[j] = x;
-      if (commit({ ...s, base })) panel("");
+      if (commit({ ...s, base }, "기본 출근비를 수정했어요")) panel("");
       return;
     }
     try {
@@ -178,13 +200,16 @@ export function useWorkday(start: State) {
     }
   }
   return {
+    notice,
+    clear,
+    notify,
     saveBudget: (period: string, amount: number | null) => {
       warn("");
-      return commit(withBudget(s, period, amount));
+      return commit(withBudget(s, period, amount), amount === null ? "예산을 삭제했어요" : "예산을 저장했어요");
     },
     purchase: (next: Log) => {
       const after = { ...s, logs: { ...s.logs, [day]: next } };
-      if (commit(after)) {
+      if (commit(after, "구매 비용을 기록했어요")) {
         remember({ day, before: s, after });
         navigate(0);
       }
@@ -192,16 +217,11 @@ export function useWorkday(start: State) {
     undoPurchase:
       undo?.day === day && undo.after === s
         ? () => {
-            if (commit(undo.before)) remember(null);
+            if (commit(undo.before, "구매 기록을 취소했어요")) remember(null);
           }
         : null,
     restoreBackup: (state: State) => {
-      try {
-        save(state, true);
-      } catch {
-        return false;
-      }
-      set(state);
+      if (!commit(state, "백업을 복원했어요", true)) return false;
       remember(null);
       choose("");
       seek(null);
@@ -216,7 +236,7 @@ export function useWorkday(start: State) {
     testAds: allowTestAds && testAds,
     setTestAds,
     savePlan: (next: State) => {
-      if (!commit(next)) return false;
+      if (!commit(next, "근무 형태를 저장했어요")) return false;
       if (currentDay(next, now) !== day) choose(day);
       return true;
     },

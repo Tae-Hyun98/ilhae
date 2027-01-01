@@ -1,3 +1,4 @@
+import { Toast } from "../components/Toast";
 import { BackupScreen } from "../screens/BackupScreen";
 import { DayPlanScreen } from "../screens/DayPlanScreen";
 import { SetupScreen } from "../screens/SetupScreen";
@@ -16,6 +17,16 @@ import { HistoryScreen } from "../screens/HistoryScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
 export function Main({ start }: { start: State }) {
   const vm = useWorkday(start);
+  const tabs = !vm.planning && !vm.setup && !vm.s.onboarding && vm.tab !== 5;
+  return (
+    <View style={{ flex: 1 }} onTouchStart={vm.notice?.kind === "exit" ? vm.clear : undefined}>
+      <Content vm={vm} />
+      {vm.notice && !vm.modal && <Toast notice={vm.notice} tabs={tabs} />}
+    </View>
+  );
+}
+
+function Content({ vm }: { vm: ReturnType<typeof useWorkday> }) {
   const { css, green, muted, mint, txt, tint } =
     themes[vm.s.theme ?? "mint"] ?? themes.mint;
   const { tab, calendar, modal, error, w, day, navigate } = vm;

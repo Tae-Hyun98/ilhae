@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
 import { themes } from "../ui/shared";
 import type { Workday } from "../application/useWorkday";
@@ -29,8 +29,17 @@ export function BackupScreen({ vm }: { vm: Workday }) {
   const [message, say] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirm, ask] = useState(false);
+  const locked = useRef(false);
+  const confirmAfter = useRef(0);
+  const lastExport = useRef<{ kind: Kind; at: number } | null>(null);
   async function run(kind: Kind | "restore") {
-    if (busy) return;
+    if (busy || locked.current) return;
+    if (kind !== "restore") {
+      const last = lastExport.current;
+      if (last?.kind === kind && Date.now() - last.at < 500) return;
+      lastExport.current = { kind, at: Date.now() };
+    }
+    locked.current = true;
     setBusy(true);
     say("");
     ask(false);
@@ -39,14 +48,19 @@ export function BackupScreen({ vm }: { vm: Workday }) {
         setPreview(null);
         const raw = await pickBackup();
         if (raw !== null) setPreview(parseBackup(raw));
-      } else say(await sendFile(exportFile(s, kind)));
+      } else {
+        say(await sendFile(exportFile(s, kind)));
+        vm.notify(kind === "backup" ? "백업 파일을 만들었어요" : "CSV 파일을 만들었어요");
+      }
     } catch (e) {
+      lastExport.current = null;
       say(
         e instanceof Error && /[가-힣]/.test(e.message)
           ? e.message
           : "파일을 처리하지 못했어요. 파일과 저장 공간을 확인하세요.",
       );
     } finally {
+      locked.current = false;
       setBusy(false);
     }
   }
@@ -90,6 +104,7 @@ export function BackupScreen({ vm }: { vm: Workday }) {
                 ? button(
                     "기존 데이터 교체 확정",
                     () => {
+                      if (Date.now() < confirmAfter.current) return;
                       if (vm.restoreBackup(preview.state)) {
                         setPreview(null);
                         ask(false);
@@ -98,7 +113,7 @@ export function BackupScreen({ vm }: { vm: Workday }) {
                     },
                     true,
                   )
-                : button("이 백업으로 복원", () => ask(true), true)}
+                : button("이 백업으로 복원", () => { confirmAfter.current = Date.now() + 450; ask(true); }, true)}
               {button("취소", () => {
                 setPreview(null);
                 ask(false);

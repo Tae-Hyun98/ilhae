@@ -75,6 +75,7 @@ export function SetupScreen({ vm }: { vm: Workday }) {
         sample
           ? { ...s, onboarding: false }
           : { ...s, rate, salary, days, shift, onboarding: false },
+        sample ? "예시 설정으로 시작해요" : "급여와 근무시간을 저장했어요",
       )
     ) {
       setSetup(false);

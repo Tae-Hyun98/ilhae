@@ -115,7 +115,7 @@ export function EditSheet({ vm }: { vm: Workday }) {
                 {button(
                   "삭제하기",
                   () => {
-                    if (commit(changeBase(s, defaults[idx], null))) panel("");
+                    if (commit(changeBase(s, defaults[idx], null), "기본 출근비를 삭제했어요")) panel("");
                   },
                   true,
                 )}
@@ -204,7 +204,7 @@ export function EditSheet({ vm }: { vm: Workday }) {
                 {button(
                   "전체 삭제",
                   () => {
-                    if (commit(initial)) {
+                    if (commit(initial, "기록과 설정을 초기화했어요")) {
                       jump(today);
                       panel("");
                     }

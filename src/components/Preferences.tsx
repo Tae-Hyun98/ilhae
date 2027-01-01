@@ -14,7 +14,7 @@ export function Preferences({ vm }: { vm: Workday }) {
           return (
             <Pressable
               key={k}
-              onPress={() => commit({ ...s, theme: k })}
+              onPress={() => !active && commit({ ...s, theme: k }, "테마를 변경했어요")}
               accessibilityRole="radio"
               accessibilityLabel={themeNames[k]}
               accessibilityState={{ checked: active }}

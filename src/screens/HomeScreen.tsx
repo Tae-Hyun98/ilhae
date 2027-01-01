@@ -40,7 +40,7 @@ export function HomeScreen({ vm }: { vm: Workday }) {
           <>
             <View style={{ gap: 10, paddingVertical: 12 }}>
               {vm.undoPurchase &&
-                button("비용을 기록했어요 · 실행 취소", vm.undoPurchase)}
+                button("구매 기록 실행 취소", vm.undoPurchase)}
               {canClose
                 ? button(
                     log.done ? "결산 보기" : day === vm.today ? "오늘 결산하기" : "선택한 날 결산하기",

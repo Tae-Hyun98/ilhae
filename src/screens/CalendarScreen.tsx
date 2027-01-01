@@ -153,7 +153,7 @@ export function CalendarScreen({ vm }: { vm: Workday }) {
                   leave: Object.fromEntries(
                     Object.entries(s.leave ?? {}).filter(([k]) => !draft[k]),
                   ),
-                })
+                }, "출근 날짜를 저장했어요")
               ) {
                 navigate(0);
                 seek(null);
