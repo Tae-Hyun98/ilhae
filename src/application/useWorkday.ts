@@ -16,6 +16,7 @@ import {
   original,
 } from "../domain/model";
 import { withBudget } from "../domain/budget";
+import { saveMessage } from "../data/storageError";
 import { save } from "../data/storage";
 import { useClock } from "./useClock";
 export function useWorkday(start: State) {
@@ -63,9 +64,10 @@ export function useWorkday(start: State) {
     try {
       save(next);
       set(next);
+      warn("");
       return true;
-    } catch {
-      warn("저장할 공간을 확인해 주세요.");
+    } catch (error) {
+      warn(saveMessage(error));
       return false;
     }
   };

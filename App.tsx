@@ -1,13 +1,18 @@
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect, useState } from "react";
-import { View, Text } from "react-native";
+import { Component, useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { load } from "./src/data/storage";
 import { Main } from "./src/shell/Main";
+import { RecoveryScreen } from "./src/screens/RecoveryScreen";
+
 void SplashScreen.preventAutoHideAsync().catch(() => {});
-export default function App() {
+function hideSplash() {
+  void SplashScreen.hideAsync().catch(() => {});
+}
+
+function Startup({ retry }: { retry: () => void }) {
   const [fonts, err] = useFonts({
     P500: require("./assets/P500.ttf"),
     P700: require("./assets/P700.ttf"),
@@ -21,18 +26,40 @@ export default function App() {
     }
   });
   useEffect(() => {
-    if (fonts || err || !loaded) void SplashScreen.hideAsync().catch(() => {});
+    if (fonts || err || !loaded) hideSplash();
   }, [fonts, err, loaded]);
-  if (err || !loaded)
-    return (
-      <View style={{ margin: 50 }}>
-        <Text>글꼴 또는 기록을 열 수 없어요. 앱을 다시 실행해 주세요.</Text>
-      </View>
-    );
+  if (!loaded || err)
+    return <RecoveryScreen reason={!loaded ? "storage" : "fonts"} retry={retry} />;
+  return fonts ? <Main start={loaded} /> : null;
+}
+
+class AppBoundary extends Component {
+  state = { failed: false, attempt: 0 };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch() {
+    hideSplash();
+  }
+
+  retry = () => {
+    this.setState({ failed: false, attempt: this.state.attempt + 1 });
+  };
+
+  render() {
+    return this.state.failed
+      ? <RecoveryScreen reason="render" retry={this.retry} />
+      : <Startup key={this.state.attempt} retry={this.retry} />;
+  }
+}
+
+export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {fonts && <Main start={loaded} />}
+      <AppBoundary />
     </SafeAreaProvider>
   );
 }

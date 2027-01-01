@@ -11,6 +11,7 @@ import {
   type Shift,
 } from "../domain/model.ts";
 
+import { StorageConflict } from "./storageError.ts";
 import { validBudget } from "../domain/budget.ts";
 
 type Value = string | number | null;
@@ -244,11 +245,15 @@ type Settlement = PayRow & {
   slots: number;
 };
 type Cost = { slot: number; name: string; amount: number };
+function validBit(value: number | null, optional = false) {
+  check(value === 0 || value === 1 || (optional && value === null));
+}
 function read(db: Database): State {
   const [r] = db.getAllSync<
     PayRow & { theme: State["theme"] | null; onboarding: number | null }
   >("SELECT * FROM user_settings WHERE id=1");
   check(r);
+  validBit(r.onboarding, true);
   const budgetRows = db.getAllSync<{ period: string; amount: number }>(
     "SELECT period,amount FROM monthly_budgets",
   );
@@ -279,12 +284,16 @@ function read(db: Database): State {
     on_leave: number | null;
   }>("SELECT * FROM work_schedules")) {
     validDay(x.day);
+    validBit(x.working, true);
+    validBit(x.on_leave, true);
     if (x.working !== null) s.schedule[x.day] = !!x.working;
     if (x.on_leave !== null) s.leave![x.day] = !!x.on_leave;
   }
   const rows = db.getAllSync<Settlement>("SELECT * FROM daily_settlements");
   for (const x of rows) {
     validDay(x.day);
+    validBit(x.remote);
+    validBit(x.done);
     s.logs[x.day] = {
       salary: x.salary,
       days: x.days,
@@ -308,6 +317,7 @@ function read(db: Database): State {
     check(l && l.costs.length === x.slot);
     l.labels!.push(x.name);
     l.costs.push(x.amount);
+    validBit(x.one_time);
     if (x.one_time) l.oneTime!.push(x.name);
   }
   for (const x of rows) check(s.logs[x.day].costs.length === x.slots);
@@ -358,13 +368,21 @@ function transaction<T>(db: Database, fn: () => T): T {
     db.execSync("COMMIT");
     return result;
   } catch (e) {
-    db.execSync("ROLLBACK");
+    try { db.execSync("ROLLBACK"); } catch { /* SQLite may already have rolled back. */ }
     throw e;
   }
 }
 export function openStore(db: Database) {
   db.execSync("PRAGMA foreign_keys=ON");
+  const dataVersion = () => db.getAllSync<{ data_version: number }>(
+    "PRAGMA data_version",
+  )[0].data_version;
+  let openedVersion = 0;
   let current = transaction(db, () => {
+    openedVersion = dataVersion();
+    const integrity = db.getAllSync<{ quick_check: string }>("PRAGMA quick_check(1)");
+    check(integrity.length === 1 && integrity[0].quick_check === "ok");
+    check(db.getAllSync("PRAGMA foreign_key_check").length === 0);
     const version = db.getAllSync<{ user_version: number }>(
       "PRAGMA user_version",
     )[0].user_version;
@@ -383,6 +401,8 @@ export function openStore(db: Database) {
     const old = exists
       ? db.getAllSync<{ body: string }>("SELECT body FROM data WHERE id=1")[0]
       : undefined;
+    // An existing legacy table without its expected row is not a fresh install.
+    check(!exists || !!old);
     const source: State = old ? JSON.parse(old.body) : initial;
     db.execSync(schema);
     db.execSync(budgetSchema);
@@ -396,8 +416,10 @@ export function openStore(db: Database) {
     load: () => current,
     save(next: State, verifyRestore = false) {
       transaction(db, () => {
+        // Other connections may have committed after this screen loaded.
+        if (openedVersion !== dataVersion()) throw new StorageConflict();
         saveChanges(db, next, current);
-        if (verifyRestore) check(snapshot(next) === snapshot(read(db)));
+        if (verifyRestore || next === initial) check(snapshot(next) === snapshot(read(db)));
         // Only the app's confirmed full reset passes the initial singleton.
         if (next === initial) db.execSync("DROP TABLE IF EXISTS data");
       });
