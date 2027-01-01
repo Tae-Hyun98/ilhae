@@ -1,3 +1,4 @@
+import { useReportAds } from "./useReportAds";
 import { useFeedback } from "./useFeedback";
 import { createWriteGate } from "../domain/interaction";
 import { useReminders } from "./useReminders";
@@ -27,6 +28,8 @@ export function useWorkday(start: State) {
     before: State;
     after: State;
   } | null>(null);
+  const adFree = false; // Replace with verified entitlement when purchases ship.
+  const reportAds = useReportAds(adFree);
   const allowTestAds = __DEV__ && process.env.EXPO_PUBLIC_TEST_ADS === "1";
   const [testAds, setTestAds] = useState(false);
   const [setup, setSetup] = useState(false);
@@ -232,6 +235,8 @@ export function useWorkday(start: State) {
       return true;
     },
     reminders,
+    reportAds,
+    adFree,
     allowTestAds,
     testAds: allowTestAds && testAds,
     setTestAds,

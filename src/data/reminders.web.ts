@@ -5,8 +5,11 @@ import {
   type Kind,
 } from "../domain/reminders";
 export const available = false;
+export const hasPrefs = () => false;
+export function clearPrefs() {}
 export const readPrefs = () => disabled;
 export function writePrefs(_p: Preferences) {}
+export async function initialPermission() { return false; }
 export async function permitted(_ask: boolean) {
   return false;
 }

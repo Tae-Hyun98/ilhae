@@ -1,5 +1,6 @@
 import { Text, View } from "react-native";
-export function ReportBanner() {
+export function ReportBanner({ test }: { test: boolean; unitId?: string }) {
+  if (!test) return null;
   return (
     <View
       style={{

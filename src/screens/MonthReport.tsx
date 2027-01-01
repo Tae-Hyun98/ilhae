@@ -1,3 +1,4 @@
+import { ReportAdSlot } from "../components/ReportAdSlot";
 import { BudgetCard } from "../components/BudgetCard";
 import { useMemo } from "react";
 import { View } from "react-native";
@@ -77,6 +78,7 @@ export function MonthReport({ vm, anchor, set }: Props) {
           {txt("날짜별 출근비", 20, 800)}
           {txt("결산한 출근일 기준이에요. 날짜를 누르면 해당 기록으로 이동해요.", 14, 500, muted)}
           {r.days.map(({ date, cost }) => row(dateLabel(date), cash(cost), () => jump(date)))}
+          <ReportAdSlot test={vm.testAds} unitId={vm.reportAds.unitId} adFree={vm.adFree} width={vm.w} />
         </>
       )}
     </>

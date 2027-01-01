@@ -1,3 +1,4 @@
+import { reminderCopy } from "../domain/reminderCopy";
 import { Platform } from "react-native";
 import * as N from "expo-notifications";
 import { Storage } from "expo-sqlite/kv-store";
@@ -14,6 +15,13 @@ import {
 export const available = true;
 const channelId = "workday-v1";
 const storageKey = "workleft.notifications.v1";
+// An explicit choice to disable both reminders is still a saved preference.
+export function hasPrefs() {
+  return Storage.getItemSync(storageKey) !== null;
+}
+export function clearPrefs() {
+  Storage.removeItemSync(storageKey);
+}
 export function readPrefs(): Preferences {
   try {
     const p = JSON.parse(Storage.getItemSync(storageKey) ?? "{}");
@@ -48,18 +56,47 @@ async function ensureChannel() {
       importance: N.AndroidImportance.DEFAULT,
     });
 }
-export async function permitted(ask: boolean) {
+const promptKey = "workleft.notifications.prompt.v1";
+let initialRequest: Promise<boolean> | undefined;
+
+// A foreground transition from the OS dialog must not start another prompt.
+export function initialPermission() {
+  if (!initialRequest) {
+    initialRequest = permitted("initial").finally(() => { initialRequest = undefined; });
+  }
+  return initialRequest;
+}
+export async function permitted(ask: boolean | "initial") {
   await ensureChannel();
   let p = await N.getPermissionsAsync();
-  if (ask && !p.granted && p.canAskAgain)
+  const provisional = p.ios?.status === N.IosAuthorizationStatus.PROVISIONAL;
+  const first = ask === "initial" && p.status === "undetermined" &&
+    Storage.getItemSync(promptKey) !== "1";
+  if ((ask === true || first) && !p.granted && !provisional && p.canAskAgain) {
     p = await N.requestPermissionsAsync({
       ios: { allowAlert: true, allowSound: true, allowBadge: false },
     });
+    // Dismissing the Android dialog can leave status undetermined.
+    Storage.setItemSync(promptKey, "1");
+  }
   if (Platform.OS === "android" && Number(Platform.Version) >= 26) {
     const channel = await N.getNotificationChannelAsync(channelId);
     if (channel?.importance === N.AndroidImportance.NONE) return false;
   }
   return p.granted || p.ios?.status === N.IosAuthorizationStatus.PROVISIONAL;
+}
+function messageSeed() {
+  const key = "workleft.reminderCopy.seed";
+  try {
+    const saved = Storage.getItemSync(key);
+    if (saved !== null && /^\d+$/.test(saved)) return Number(saved);
+    const seed = Math.floor(Math.random() * 4294967296);
+    Storage.setItemSync(key, String(seed));
+    return seed;
+  } catch {
+    // A cosmetic preference must never prevent scheduling.
+    return 0;
+  }
 }
 let queue: Promise<unknown> = Promise.resolve();
 let revision = 0;
@@ -77,17 +114,14 @@ export function refresh(plan: Reminder[], enabled: boolean) {
       if (seq !== revision) return null;
       await N.cancelScheduledNotificationAsync(id);
     }
+    const seed = diff.add.length ? messageSeed() : 0;
     for (const item of diff.add) {
       if (seq !== revision) return null;
       if (item.at <= Date.now()) continue;
-      const start = item.kind === "start";
       await N.scheduleNotificationAsync({
         identifier: item.id,
         content: {
-          title: start ? "출근 일정을 확인하세요" : "오늘도 고생하셨어요",
-          body: start
-            ? "근무 시작 전에 일정과 출근비를 확인해 보세요."
-            : "출근비를 확인하고 하루 결산을 마무리해 보세요.",
+          ...reminderCopy(item.day, item.kind, seed),
           sound: "default",
         },
         trigger: {

@@ -72,6 +72,9 @@ export function ReminderSettings({ vm }: { vm: Workday }) {
   return (
     <View style={[css.tinted, { gap: 8 }]}>
       {txt("근무 알림", 19, 800)}
+      {available && vm.reminders.permission === "allowed" && txt(
+        "기기 알림 허용됨 · 아래에서 알림을 각각 켜거나 끌 수 있어요.", 14, 500, muted,
+      )}
       {option("start", "출근 알림")}
       {option("end", "퇴근 · 결산 알림")}
       {!available ? (

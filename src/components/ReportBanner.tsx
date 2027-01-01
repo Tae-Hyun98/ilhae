@@ -1,3 +1,4 @@
+import { reserveBanner } from "../domain/adPolicy";
 import { useEffect, useState } from "react";
 import { Text, View, StyleSheet } from "react-native";
 import Constants from "expo-constants";
@@ -20,42 +21,51 @@ function initialize() {
   return ready;
 }
 const options = { requestNonPersonalizedAdsOnly: true };
-export function ReportBanner() {
+export function ReportBanner({ test, unitId }: { test: boolean; unitId?: string }) {
   const [ads, setAds] = useState<Ads | null>(null);
   const [failed, fail] = useState(false);
   useEffect(() => {
     if (preview) return;
-    let live = true;
-    initialize().then(
-      (sdk) => {
-        if (live) setAds(sdk);
-      },
-      () => {
-        if (live) fail(true);
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-  if (failed) return null;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const delay = setTimeout(async () => {
+      if (!test && (!unitId || !reserveBanner(Date.now(), false))) return;
+      timer = setTimeout(() => { active = false; fail(true); }, 12000);
+      try {
+        const sdk = await initialize();
+        if (!active) return;
+        clearTimeout(timer);
+        setAds(sdk);
+      } catch {
+        clearTimeout(timer);
+        if (active) fail(true);
+      }
+    }, 400);
+    return () => { active = false; clearTimeout(delay); clearTimeout(timer); };
+  }, [test, unitId]);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (!ads || loaded || failed) return;
+    const timeout = setTimeout(() => fail(true), 12000);
+    return () => clearTimeout(timeout);
+  }, [ads, loaded, failed]);
+  if (failed || (!ads && !preview) || (preview && !test)) return null;
   return (
     <View style={styles.box}>
-      <Text style={styles.label}>테스트 광고</Text>
+      <Text style={styles.label}>{test ? "테스트 광고" : "광고"}</Text>
       {preview ? (
         <View style={styles.placeholder}>
           <Text>배너 위치 미리보기 · 320 × 50</Text>
         </View>
-      ) : ads ? (
+      ) : ads && (test || unitId) ? (
         <ads.BannerAd
           size={ads.BannerAdSize.BANNER}
-          unitId={ads.TestIds.BANNER}
+          unitId={test ? ads.TestIds.BANNER : unitId!}
           requestOptions={options}
+          onAdLoaded={() => setLoaded(true)}
           onAdFailedToLoad={() => fail(true)}
         />
-      ) : (
-        <View style={{ height: 50 }} />
-      )}
+      ) : null}
     </View>
   );
 }

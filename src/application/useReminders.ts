@@ -1,9 +1,12 @@
 import { useEffect, useState, useRef } from "react";
 import { AppState } from "react-native";
 import { key, type State } from "../domain/model";
-import { disabled, planReminders, type Kind, type Minutes } from "../domain/reminders";
+import { disabled, initialAlerts, planReminders, type Kind, type Minutes } from "../domain/reminders";
 import {
   available,
+  initialPermission,
+  hasPrefs,
+  clearPrefs,
   permitted,
   readPrefs,
   refresh,
@@ -18,6 +21,7 @@ export function useReminders(
   const [prefs, set] = useState(readPrefs);
   const [status, report] = useState("");
   const [busy, wait] = useState(false);
+  const [permission, setPermission] = useState<"checking" | "allowed" | "blocked" | "error">("checking");
   const [revision, bump] = useState(0);
   const retry = () => bump((n) => n + 1);
   const ref = useRef(open);
@@ -36,9 +40,9 @@ export function useReminders(
   }, []);
   useEffect(() => {
     if (!available) return;
-    if (s.onboarding && (prefs.start || prefs.end)) {
+    if (s.onboarding && prefs !== disabled) {
       try {
-        writePrefs(disabled);
+        if (hasPrefs()) clearPrefs();
       } catch {
         report("error");
       }
@@ -60,8 +64,31 @@ export function useReminders(
     };
   }, [s, prefs, today, revision]);
   const locked = useRef(false);
+  useEffect(() => {
+    if (!available || s.onboarding || busy) return;
+    let active = true;
+    setPermission("checking");
+    initialPermission().then(
+      (ok) => {
+        if (!active) return;
+        setPermission(ok ? "allowed" : "blocked");
+        if (!ok) return;
+        try {
+          if (!hasPrefs()) {
+            writePrefs(initialAlerts);
+            set(initialAlerts);
+          }
+          report((previous) => previous === "blocked" ? "" : previous);
+        } catch {
+          setPermission("error");
+        }
+      },
+      () => { if (active) setPermission("error"); },
+    );
+    return () => { active = false; };
+  }, [s.onboarding, revision, busy]);
   async function toggle(kind: Kind) {
-    if (!available || busy || locked.current) return;
+    if (!available || busy || locked.current || permission === "checking") return;
     locked.current = true;
     wait(true);
     try {
@@ -69,7 +96,10 @@ export function useReminders(
         report("blocked");
         return;
       }
-      const next = { ...prefs, [kind]: !prefs[kind] };
+      // First grant can also happen through a switch after an earlier refusal.
+      const next = !prefs[kind] && !hasPrefs()
+        ? initialAlerts
+        : { ...prefs, [kind]: !prefs[kind] };
       writePrefs(next);
       set(next);
       report("");
@@ -91,5 +121,8 @@ export function useReminders(
       report("error");
     }
   }
-  return { available, prefs, status, busy, toggle, retry, adjust };
+  const message = available && permission === "blocked" ? "blocked"
+    : available && permission === "error" ? "error" : status;
+  return { available, prefs, permission, status: message,
+    busy: busy || (available && permission === "checking"), toggle, retry, adjust };
 }

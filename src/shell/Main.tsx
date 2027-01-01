@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { ReportEnd } from "../components/ReportAdSlot";
 import { Toast } from "../components/Toast";
 import { BackupScreen } from "../screens/BackupScreen";
 import { DayPlanScreen } from "../screens/DayPlanScreen";
@@ -30,6 +32,8 @@ function Content({ vm }: { vm: ReturnType<typeof useWorkday> }) {
   const { css, green, muted, mint, txt, tint } =
     themes[vm.s.theme ?? "mint"] ?? themes.mint;
   const { tab, calendar, modal, error, w, day, navigate } = vm;
+  const [reached, mark] = useState(false);
+  useEffect(() => { if (tab !== 2 || calendar) mark(false); }, [tab, calendar]);
   if (vm.planning) return <DayPlanScreen key={day} vm={vm} />;
   if ((vm.s.onboarding && tab !== 5) || vm.setup)
     return <SetupScreen vm={vm} />;
@@ -38,7 +42,12 @@ function Content({ vm }: { vm: ReturnType<typeof useWorkday> }) {
       style={{ flex: 1, backgroundColor: mint, alignItems: "center" }}
     >
       <View style={{ flex: 1, width: w, backgroundColor: "white" }}>
+        <ReportEnd.Provider value={reached}>
         <ScrollView
+          scrollEventThrottle={100}
+          onScroll={tab === 2 && !reached ? ({ nativeEvent: e }) => {
+            if (e.contentOffset.y + e.layoutMeasurement.height >= e.contentSize.height - 100) mark(true);
+          } : undefined}
           keyboardShouldPersistTaps="handled"
           key={calendar || tab + "-" + day}
           contentContainerStyle={{ flexGrow: 1 }}
@@ -60,6 +69,7 @@ function Content({ vm }: { vm: ReturnType<typeof useWorkday> }) {
             <SettingsScreen vm={vm} />
           )}
         </ScrollView>
+        </ReportEnd.Provider>
         {!!error && !modal && txt(error, 14, 700, "#b33322")}
         {tab !== 5 && (
           <View

@@ -88,6 +88,13 @@ export function SettingsScreen({ vm }: { vm: Workday }) {
       {txt("데이터 관리", 20, 800)}
       {button("백업 및 내보내기", () => vm.navigate(5), true)}
       <PrivacyGuide theme={s.theme} />
+      {vm.reportAds.available && <View style={css.tinted}>
+        {row("리포트 광고로 응원하기", vm.reportAds.busy ? "확인 중" :
+          vm.reportAds.enabled ? "켜짐" : "꺼짐", () => void vm.reportAds.choose())}
+        {txt("이번 실행 동안 결산이 있는 리포트 끝에 비개인화 배너를 요청해요. Google이 IP 주소와 기기 정보 등을 처리할 수 있어요. 꺼도 모든 기능을 쓸 수 있어요.", 14, 500, muted)}
+        {vm.reportAds.privacy && button("광고 개인정보 선택", () => void vm.reportAds.choose(true))}
+        {vm.reportAds.error && txt("광고 이용 조건을 확인하지 못해 광고를 껐어요.", 14, 500, muted)}
+      </View>}
       {vm.allowTestAds && <View style={css.tinted}>
         {row("테스트 광고", vm.testAds ? "켜짐" : "꺼짐", () =>
           vm.setTestAds(!vm.testAds),

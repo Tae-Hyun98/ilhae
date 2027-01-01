@@ -13,6 +13,7 @@ export type Preferences = {
 export type Kind = "start" | "end";
 export type Reminder = { id: string; day: string; kind: Kind; at: number };
 export const prefix = "workleft.shift.v1.";
+export const initialAlerts: Preferences = { start: true, end: true, before: 30, after: 0 };
 export const disabled: Preferences = { start: false, end: false };
 export function planReminders(s: State, p: Preferences, now: Date): Reminder[] {
   const items: Reminder[] = [];
@@ -35,7 +36,7 @@ export function planReminders(s: State, p: Preferences, now: Date): Reminder[] {
       const delta = kind === "start" ? -(p.before ?? 0) : (p.after ?? 0);
       const at = time.getTime() + delta * 60_000;
       if (at > now.getTime())
-        items.push({ day, kind, at, id: prefix + day + "." + kind + "." + at });
+        items.push({ day, kind, at, id: prefix + day + "." + kind + "." + at + ".copy2" });
     }
   }
   return items.sort((a, b) => a.at - b.at);
@@ -50,7 +51,7 @@ export function changes(ids: string[], plan: Reminder[]) {
 }
 export function clicked(id: string) {
   if (!id.startsWith(prefix)) return null;
-  const m = /^(\d{4}-\d{2}-\d{2})\.(start|end)\.(\d+)$/.exec(
+  const m = /^(\d{4}-\d{2}-\d{2})\.(start|end)\.(\d+)(?:\.copy2)?$/.exec(
     id.slice(prefix.length),
   );
   if (!m || key(local(m[1])) !== m[1]) return null;

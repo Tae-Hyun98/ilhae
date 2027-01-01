@@ -18,8 +18,8 @@ test("테스트 빌드에는 Google 샘플 앱 ID만 허용한다", () => {
   assert.ok(config.android.blockedPermissions.includes("com.google.android.gms.permission.AD_ID"));
 });
 
-test("고정 테스트 배너만 요청하며 사용자별 타기팅 값을 지정하지 않는다", () => {
-  assert.match(banner, /unitId=\{ads\.TestIds\.BANNER\}/);
+test("테스트 ID와 운영 ID를 구분하며 사용자별 타기팅 값을 지정하지 않는다", () => {
+  assert.match(banner, /test \? ads\.TestIds\.BANNER : unitId!/);
   assert.match(banner, /requestNonPersonalizedAdsOnly:\s*true/);
   assert.doesNotMatch(banner, /ca-app-pub-|customTargeting|publisherProvidedId|keywords:|useWorkday|storage|salary/);
 });

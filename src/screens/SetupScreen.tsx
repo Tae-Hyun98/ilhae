@@ -233,6 +233,10 @@ export function SetupScreen({ vm }: { vm: Workday }) {
               500,
               muted,
             )}
+          {s.onboarding && vm.reminders.available && txt(
+            "알림을 허용하면 출근 30분 전에 출근 알림을, 퇴근 정시에 결산 알림을 보내요. 설정에서 각각 끌 수 있고, 허용하지 않아도 앱을 쓸 수 있어요.",
+            14, 500, muted,
+          )}
           {!!(vm.error || err) && txt(vm.error || err, 14, 700, "#952020")}
           {button(
             s.onboarding ? "시작하기" : "변경 사항 저장",
